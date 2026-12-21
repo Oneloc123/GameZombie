@@ -40,6 +40,20 @@ body.in-match .topbar,body.in-match .intro,body.in-match .setup-grid>.panel,body
 #rotate{display:none;position:fixed;inset:0;z-index:100;background:#0b1112;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:30px}#rotate div{font-size:56px}
 @media(orientation:portrait) and (pointer:coarse){#rotate{display:flex}}
 @media(pointer:coarse){body:not(.in-match) .app{display:block;overflow:auto}body:not(.in-match) .app .panel{margin-bottom:10px}}
+.landscape-gate #rotate{display:flex}
+@media (orientation:landscape) and (pointer:coarse){
+  body:not(.in-match) .app{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);gap:8px;height:100dvh;overflow:hidden;padding:8px 10px}
+  body:not(.in-match) .app .panel{margin-bottom:0;min-height:0}
+  body:not(.in-match) .topbar,body:not(.in-match) .intro{grid-column:1/-1;margin-bottom:0}
+  body:not(.in-match) .topbar{gap:8px}
+  body:not(.in-match) .intro h2{font-size:21px}
+  body:not(.in-match) .intro p{display:none}
+  body:not(.in-match) .setup-grid>.panel,body:not(.in-match) .side-stack{min-height:0;overflow:auto}
+  body:not(.in-match) .panel-head{padding:10px 11px 0}
+  body:not(.in-match) .panel-body{padding:10px 11px 12px}
+  body:not(.in-match) .side-stack{gap:8px}
+  body:not(.in-match) .footnote{display:none}
+}
 </style>
 </head>
 <body>
@@ -406,17 +420,46 @@ audioBox.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 ['pointerdown','keydown'].forEach(n=>window.addEventListener(n,initAudio));
 drawIdleBackground();requestAnimationFrame(frame);
 const lockLand=()=>{try{const p=screen.orientation?.lock?.('landscape');p?.catch(()=>{})}catch(_){}};
-const goFull=()=>{if(document.fullscreenElement){lockLand();return}try{const p=document.documentElement.requestFullscreen?.({navigationUI:'hide'});if(p&&typeof p.then==='function')p.then(()=>lockLand()).catch(()=>{});else lockLand()}catch(_){}};
-const syncLandscapeGame=()=>{
-  const playing=!!world?.started;
-  if(playing)resizeView();
-  if(!playing||!isTouchDevice()||innerWidth<=innerHeight)return;
-  if(document.fullscreenElement){lockLand();return}
-  try{const p=document.documentElement.requestFullscreen?.({navigationUI:'hide'});if(p&&typeof p.then==='function')p.then(()=>lockLand()).catch(()=>{})}catch(_){}
+const setRotateHint=(title,detail)=>{const box=$('rotate');const heading=box.querySelector('b'),small=box.querySelector('small');if(heading)heading.textContent=title;if(small)small.textContent=detail};
+const isMobileLandscape=()=>isTouchDevice()&&innerWidth>innerHeight;
+const syncLandscapeGame=(fromGesture=false)=>{
+  if(!isMobileLandscape()){
+    document.body.classList.remove('landscape-gate');
+    setRotateHint('Xoay ngang điện thoại để chơi','Nếu màn hình không xoay, hãy tắt khoá xoay trong cài đặt nhanh.');
+    return;
+  }
+  if(world?.started)resizeView();
+  if(document.fullscreenElement){document.body.classList.remove('landscape-gate');lockLand();return}
+  document.body.classList.add('landscape-gate');
+  if(!fromGesture)setRotateHint('Đang mở rộng toàn màn hình…','Nếu trình duyệt chưa tự mở, chạm vào màn hình để tiếp tục.');
+  try{
+    const p=document.documentElement.requestFullscreen?.({navigationUI:'hide'});
+    if(p&&typeof p.then==='function'){
+      p.then(()=>{document.body.classList.remove('landscape-gate');lockLand()}).catch(()=>{
+        setRotateHint('Chạm để mở rộng toàn màn hình','Trình duyệt cần thao tác chạm để cho phép chế độ toàn màn hình.');
+      });
+    }else{
+      setRotateHint('Chạm để mở rộng toàn màn hình','Trình duyệt này không hỗ trợ tự động mở toàn màn hình.');
+    }
+  }catch(_){
+    setRotateHint('Chạm để mở rộng toàn màn hình','Trình duyệt cần thao tác chạm để cho phép chế độ toàn màn hình.');
+  }
 };
-window.addEventListener('orientationchange',()=>{clearControls();syncLandscapeGame()});
-window.addEventListener('resize',()=>{if(document.body.classList.contains('in-match'))resizeView()},{passive:true});
-document.addEventListener('fullscreenchange',()=>{if(document.body.classList.contains('in-match'))resizeView()});
+const goFull=()=>syncLandscapeGame(true);
+window.addEventListener('orientationchange',()=>{clearControls();setTimeout(()=>syncLandscapeGame(false),180)});
+window.addEventListener('resize',()=>{
+  if(document.body.classList.contains('in-match'))resizeView();
+  if(isMobileLandscape()&&!document.fullscreenElement&&!document.body.classList.contains('landscape-gate'))syncLandscapeGame(false);
+  if(!isMobileLandscape())document.body.classList.remove('landscape-gate');
+},{passive:true});
+document.addEventListener('pointerdown',()=>{
+  if(isMobileLandscape()&&!document.fullscreenElement)syncLandscapeGame(true);
+},{capture:true,passive:true});
+document.addEventListener('fullscreenchange',()=>{
+  if(document.fullscreenElement){document.body.classList.remove('landscape-gate');lockLand()}
+  if(document.body.classList.contains('in-match'))resizeView();
+});
+if(isMobileLandscape())setTimeout(()=>syncLandscapeGame(false),120);
 $('joinRoomBtn').addEventListener('click',()=>{if(isTouchDevice())goFull()});
 const showAim=()=>$('aimBtn').textContent=autoAim?'🎯 Tự ngắm':'✋ Tự chỉnh';
 const toggleAim=()=>{const me=world?.players?.[myId];if(me)aimAngle=me.aim||0;autoAim=!autoAim;aim.on=false;aim.id=null;try{localStorage.setItem('dsAim',autoAim?'1':'0')}catch(e){}showAim()};
