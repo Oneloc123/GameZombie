@@ -77,7 +77,7 @@ body.in-match .topbar,body.in-match .intro,body.in-match .setup-grid>.panel,body
 .share-option:hover{border-color:var(--green);background:#1b2a21}
 @media(max-width:480px){.dialog-card{padding:22px 17px}.dialog-card h3{font-size:22px}.share-copy-row{flex-wrap:wrap}.share-copy-row .field{flex:1 1 100%}.share-copy-row .btn{width:100%}.dialog-actions .btn{flex:1}}
 </style>
-<link rel="stylesheet" href="field.css?v=v31"><link rel="stylesheet" href="layout.css?v=v31"></head>
+<link rel="stylesheet" href="field.css?v=v32"><link rel="stylesheet" href="layout.css?v=v32"></head>
 <body>
 <button class="btn btn-secondary" id="prefs" aria-label="Cài đặt">⚙</button>
 <aside id="preferences" hidden><button class="btn btn-quiet" id="closePrefs">✕</button><b>Cài đặt</b>
@@ -136,7 +136,9 @@ body.in-match .topbar,body.in-match .intro,body.in-match .setup-grid>.panel,body
   <section class="intro">
     <div><div class="eyebrow">DEAD SIGNAL / 03</div><h2>Đội hình xuất kích</h2><p>10 khu vực · 20 đợt · 4 chỉ huy</p></div>
     <canvas id="stagePreview" width="900" height="300" aria-label="Đội hình và trang bị"></canvas>
-    <p>Chọn nghề và vũ khí. Giữ trạm, thu thập vật tư và cùng nhau di tản.</p>
+    <div id="loadStats"><small>THÔNG SỐ BAN ĐẦU</small><strong id="weaponTitle"></strong>
+<div class="metrics"><span>Sát thương<b id="powerStat"></b></span><span>Tốc độ bắn<b id="rateStat"></b></span><span>Chí mạng<b id="critStat"></b></span></div>
+<div id="evolution"></div></div><p>Chọn nghề và vũ khí. Giữ trạm, thu thập vật tư và cùng nhau di tản.</p>
   </section>
   <section class="setup-grid">
     <div class="panel">
@@ -145,7 +147,8 @@ body.in-match .topbar,body.in-match .intro,body.in-match .setup-grid>.panel,body
         <label class="small-label" for="playerName">Tên người chơi</label>
         <div class="row" style="margin-bottom:14px"><input id="playerName" class="field" maxlength="18" placeholder="Ví dụ: Survivor01" autocomplete="nickname"><button id="saveNameBtn" class="btn btn-secondary">Lưu tên</button></div>
 <div class="kits"><label>Nghề<select id="job" class="field"></select></label><label>Vũ khí<select id="gun" class="field"></select></label></div>
-<div class="helper" id="record"></div><details class="helper"><summary>Hướng dẫn · 20 đợt</summary>Chọn trang bị trước khi tạo hoặc vào phòng. Mỗi bản đồ gồm hai đợt, hoàn tất nhiệm vụ trước khi rời bản đồ. Hạ boss mỗi 5 đợt. Sau đợt 20, giữ vòng xanh 5 giây để di tản. Nâng súng cấp 5 và tìm lõi tương thích để tiến hóa. Shift lướt · C nghề · E cứu · G pháo · B xưởng · T tặng máu · Z/X ping · V tương tác. Trong 10 giây nghỉ hãy xoay hướng nhân vật rồi đặt công trình phía trước.</details>
+<div class="intel"><small>KỸ NĂNG NGHỀ · C</small><strong id="operatorName"></strong>
+<div id="passive"></div><p id="skillText"></p></div><div class="helper" id="record"></div><details class="helper"><summary>Hướng dẫn · 20 đợt</summary>Chọn trang bị trước khi tạo hoặc vào phòng. Mỗi bản đồ gồm hai đợt, hoàn tất nhiệm vụ trước khi rời bản đồ. Hạ boss mỗi 5 đợt. Sau đợt 20, giữ vòng xanh 5 giây để di tản. Nâng súng cấp 5 và tìm lõi tương thích để tiến hóa. Shift lướt · C nghề · E cứu · G pháo · B xưởng · T tặng máu · Z/X ping · V tương tác. Trong 10 giây nghỉ hãy xoay hướng nhân vật rồi đặt công trình phía trước.</details>
         <div class="row">
           <button id="createRoomBtn" class="btn btn-primary" style="flex:1">＋ Tạo phòng</button>
           <button id="joinRoomBtn" class="btn btn-secondary" style="flex:1">↗ Tham gia phòng</button>
@@ -167,6 +170,7 @@ body.in-match .topbar,body.in-match .intro,body.in-match .setup-grid>.panel,body
 <div id="playerList" class="player-list"><div class="player-card"><div class="avatar" style="background:#b9f566">?</div><div class="player-info"><div class="player-name">Đang chờ kết nối</div><div class="player-detail">Tạo phòng hoặc tham gia phòng có sẵn</div></div></div></div>
         <div class="row" style="margin-top:12px;align-items:stretch"><button id="startGameBtn" class="btn btn-primary" style="flex:1" disabled>▶ Bắt đầu trận</button><button id="soloBtn" class="btn btn-quiet">Thử solo</button></div>
         <div class="helper">“Thử solo” dùng để kiểm tra game một mình. Để chơi co-op, mời ít nhất một đồng đội trước khi bắt đầu.</div>
+<div class="intel"><small>MỐC ĐỐI ĐẦU</small><div class="route"><b>05</b><span>The Butcher</span><b>10</b><span>Mother Hive</span><b>15</b><span>The Devourer</span><b>20</b><span>Patient Zero</span></div></div>
       </div>
     </div>
   </section>
@@ -211,11 +215,11 @@ body.in-match .topbar,body.in-match .intro,body.in-match .setup-grid>.panel,body
   </main>
   <p class="footnote">DEAD SIGNAL là bản thử nghiệm co-op chạy trên trình duyệt. Giao diện có thể lưu trên GitHub Pages; kết nối chơi dùng PeerJS/WebRTC và không lưu trận đấu lên máy chủ. Nếu kết nối ngang hàng bị chặn bởi NAT hoặc tường lửa, bạn có thể cần mạng khác hoặc cấu hình TURN. Thư viện: <a href="https://peerjs.com/" target="_blank" rel="noopener">PeerJS</a>.</p>
 </div>
-<script src="arsenal.js?v=v31"></script>
-<script src="combat.js?v=v31"></script>
-<script src="campaign.js?v=v31"></script>
-<script src="enemies.js?v=v31"></script>
-<script src="field.js?v=v31"></script>
-<script src="vanguard.js?v=v31"></script>
-<script src="game.js?v=v31"></script>
+<script src="arsenal.js?v=v32"></script>
+<script src="combat.js?v=v32"></script>
+<script src="campaign.js?v=v32"></script>
+<script src="enemies.js?v=v32"></script>
+<script src="field.js?v=v32"></script>
+<script src="vanguard.js?v=v32"></script>
+<script src="game.js?v=v32"></script>
 </body></html>

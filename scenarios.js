@@ -109,3 +109,4 @@ inputs[myId]={dash:true,vx:1,vy:0};stepPlayer(hero,.02);
 assert.equal(hero.perfectAt,3);assert.equal(hero.charges,1);
 for(const mode of [0,1,2]){detail=mode;drawWorld();fxStep(.02)}
 console.log('V3 · 72 previews · difficulty · perfect dodge · graphics');
+dossier();
