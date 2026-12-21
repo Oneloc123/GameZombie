@@ -405,8 +405,18 @@ placeAudio();applyAudio();setInterval(placeAudio,150);
 audioBox.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.blur();if(b.id==='musicBtn')musicOn=!musicOn;else sfxOn=!sfxOn;try{localStorage.setItem('dsMusic',musicOn?'1':'0');localStorage.setItem('dsSfx',sfxOn?'1':'0')}catch(_){}applyAudio()});
 ['pointerdown','keydown'].forEach(n=>window.addEventListener(n,initAudio));
 drawIdleBackground();requestAnimationFrame(frame);
-const lockLand=()=>screen.orientation?.lock?.('landscape')?.catch(()=>{});
-const goFull=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.()?.then(lockLand)?.catch(()=>{});else lockLand()};
+const lockLand=()=>{try{const p=screen.orientation?.lock?.('landscape');p?.catch(()=>{})}catch(_){}};
+const goFull=()=>{if(document.fullscreenElement){lockLand();return}try{const p=document.documentElement.requestFullscreen?.({navigationUI:'hide'});if(p&&typeof p.then==='function')p.then(()=>lockLand()).catch(()=>{});else lockLand()}catch(_){}};
+const syncLandscapeGame=()=>{
+  const playing=!!world?.started;
+  if(playing)resizeView();
+  if(!playing||!isTouchDevice()||innerWidth<=innerHeight)return;
+  if(document.fullscreenElement){lockLand();return}
+  try{const p=document.documentElement.requestFullscreen?.({navigationUI:'hide'});if(p&&typeof p.then==='function')p.then(()=>lockLand()).catch(()=>{})}catch(_){}
+};
+window.addEventListener('orientationchange',()=>{clearControls();syncLandscapeGame()});
+window.addEventListener('resize',()=>{if(document.body.classList.contains('in-match'))resizeView()},{passive:true});
+document.addEventListener('fullscreenchange',()=>{if(document.body.classList.contains('in-match'))resizeView()});
 $('joinRoomBtn').addEventListener('click',()=>{if(isTouchDevice())goFull()});
 const showAim=()=>$('aimBtn').textContent=autoAim?'🎯 Tự ngắm':'✋ Tự chỉnh';
 const toggleAim=()=>{const me=world?.players?.[myId];if(me)aimAngle=me.aim||0;autoAim=!autoAim;aim.on=false;aim.id=null;try{localStorage.setItem('dsAim',autoAim?'1':'0')}catch(e){}showAim()};
