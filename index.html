@@ -53,10 +53,69 @@ body.in-match .topbar,body.in-match .intro,body.in-match .setup-grid>.panel,body
   body:not(.in-match) .side-stack{gap:8px}
   body:not(.in-match) .footnote{display:none}
 }
+
+/* Modal tham gia phòng và chia sẻ lời mời */
+.dialog-backdrop{position:fixed;inset:0;z-index:150;display:grid;place-items:center;padding:16px;background:#030908e8;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);overflow-y:auto}
+.dialog-backdrop.hidden{display:none!important}
+.dialog-card{position:relative;width:min(480px,100%);max-height:min(90dvh,760px);overflow:auto;padding:25px;border:1px solid #3b5147;border-radius:18px;background:linear-gradient(145deg,#172321,#0b1212);box-shadow:0 24px 90px #000b;color:var(--text)}
+.dialog-card h3{font-size:25px;letter-spacing:-.03em;margin:7px 32px 8px 0}
+.dialog-card p{font-size:12px;line-height:1.7;color:var(--muted);margin:0 0 18px}
+.dialog-eyebrow{font-size:9px;letter-spacing:.2em;font-weight:950;color:var(--green)}
+.dialog-close{position:absolute;top:12px;right:13px;width:34px;height:34px;border:1px solid #344640;border-radius:9px;background:#111b19;color:#dce9e1;font-size:23px;cursor:pointer}
+.dialog-card .field{margin-bottom:2px}
+.dialog-error{font-size:11px;color:#ffaaa5;margin-top:8px;line-height:1.5}
+.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+.dialog-actions .btn{min-height:42px}
+.room-invite-actions{flex-wrap:wrap}
+.share-copy-row{align-items:stretch}
+.share-copy-row .field{font-size:11px;min-width:0}
+.share-native-btn{width:100%;margin-top:12px}
+.share-divider{display:flex;align-items:center;gap:10px;color:#82958c;font-size:10px;margin:19px 0 12px}
+.share-divider:before,.share-divider:after{content:"";height:1px;background:#2e4039;flex:1}
+.share-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.share-option{display:flex;justify-content:center;align-items:center;min-height:42px;padding:9px;border:1px solid #344740;border-radius:10px;background:#111b19;color:#e6f0e9;font-size:12px;font-weight:850;text-decoration:none}
+.share-option:hover{border-color:var(--green);background:#1b2a21}
+@media(max-width:480px){.dialog-card{padding:22px 17px}.dialog-card h3{font-size:22px}.share-copy-row{flex-wrap:wrap}.share-copy-row .field{flex:1 1 100%}.share-copy-row .btn{width:100%}.dialog-actions .btn{flex:1}}
 </style>
 </head>
 <body>
 <div id="rotate"><div>⛶</div><b>Chạm để mở toàn màn hình</b><small>Game chơi được ở cả chiều dọc và chiều ngang.</small></div>
+<div id="joinRoomModal" class="dialog-backdrop hidden" aria-hidden="true">
+  <form id="joinRoomForm" class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="joinRoomTitle">
+    <button type="button" id="closeJoinRoomModalBtn" class="dialog-close" aria-label="Đóng">×</button>
+    <div class="dialog-eyebrow">SQUAD CONNECTION</div>
+    <h3 id="joinRoomTitle">Tham gia phòng</h3>
+    <p>Nhập Peer ID hoặc dán link mời từ chủ phòng, sau đó xác nhận để kết nối.</p>
+    <label class="small-label" for="joinCodeInput">Mã phòng / link mời</label>
+    <input id="joinCodeInput" class="field" placeholder="Dán mã phòng hoặc link tại đây" autocomplete="off" required>
+    <div id="joinRoomError" class="dialog-error hidden" role="alert"></div>
+    <div class="dialog-actions">
+      <button type="button" id="cancelJoinRoomBtn" class="btn btn-quiet">Hủy</button>
+      <button type="submit" id="confirmJoinRoomBtn" class="btn btn-primary">Xác nhận tham gia</button>
+    </div>
+  </form>
+</div>
+<div id="shareRoomModal" class="dialog-backdrop hidden" aria-hidden="true">
+  <section class="dialog-card share-dialog" role="dialog" aria-modal="true" aria-labelledby="shareRoomTitle">
+    <button type="button" id="closeShareRoomModalBtn" class="dialog-close" aria-label="Đóng">×</button>
+    <div class="dialog-eyebrow">INVITE YOUR SQUAD</div>
+    <h3 id="shareRoomTitle">Chia sẻ phòng</h3>
+    <p>Gửi link này cho bạn bè. Họ mở link, xác nhận tham gia và kết nối vào phòng của bạn.</p>
+    <label class="small-label" for="shareLinkInput">Link mời tham gia</label>
+    <div class="row share-copy-row">
+      <input id="shareLinkInput" class="field" readonly aria-label="Link mời tham gia">
+      <button type="button" id="copyShareLinkBtn" class="btn btn-primary">Sao chép</button>
+    </div>
+    <button type="button" id="nativeShareBtn" class="btn btn-secondary share-native-btn">↗ Chia sẻ qua ứng dụng...</button>
+    <div class="share-divider"><span>Hoặc chọn nền tảng</span></div>
+    <div class="share-grid">
+      <a id="shareWhatsApp" class="share-option" href="#" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+      <a id="shareTelegram" class="share-option" href="#" target="_blank" rel="noopener noreferrer">Telegram</a>
+      <a id="shareFacebook" class="share-option" href="#" target="_blank" rel="noopener noreferrer">Facebook</a>
+      <a id="shareEmail" class="share-option" href="#">Email</a>
+    </div>
+  </section>
+</div>
 <div class="hud-corner"><button id="aimBtn" class="btn" title="Đổi chế độ ngắm (phím F)"></button><button id="menuBtn" class="btn" title="Tiếp tế, voice, chat">☰ Menu</button><button id="fsBtn" class="btn" title="Toàn màn hình">⛶</button><button id="exitBtn" class="btn" title="Rời trận">✕</button></div>
 <div class="app">
   <header class="topbar">
@@ -80,13 +139,12 @@ body.in-match .topbar,body.in-match .intro,body.in-match .setup-grid>.panel,body
         <div class="row" style="margin-bottom:14px"><input id="playerName" class="field" maxlength="18" placeholder="Ví dụ: Survivor01" autocomplete="nickname"><button id="saveNameBtn" class="btn btn-secondary">Lưu tên</button></div>
         <div class="row">
           <button id="createRoomBtn" class="btn btn-primary" style="flex:1">＋ Tạo phòng</button>
-          <input id="joinCodeInput" class="field" placeholder="Dán Peer ID / mã mời" aria-label="Peer ID chủ phòng" style="flex:1.2">
-          <button id="joinRoomBtn" class="btn btn-secondary">Tham gia</button>
+          <button id="joinRoomBtn" class="btn btn-secondary" style="flex:1">↗ Tham gia phòng</button>
         </div>
         <div class="bottom-line"><span id="roomStateHint" class="network-note">Chưa có phòng. Tạo phòng để lấy link mời.</span></div>
         <div id="roomDetails" class="hidden" style="margin-top:13px">
           <label class="small-label">Peer ID / mã phòng</label><div id="roomCodeText" class="connection-code">Đang tạo...</div>
-          <div class="row" style="margin-top:8px"><button id="copyCodeBtn" class="btn btn-secondary">Sao chép ID</button><button id="copyLinkBtn" class="btn btn-secondary">Sao chép link mời</button><button id="leaveBtn" class="btn btn-danger">Rời phòng</button></div>
+          <div class="row room-invite-actions" style="margin-top:8px"><button id="copyCodeBtn" class="btn btn-secondary">Sao chép ID</button><button id="copyLinkBtn" class="btn btn-secondary">Sao chép link</button><button id="shareLinkBtn" class="btn btn-primary">↗ Chia sẻ link</button><button id="leaveBtn" class="btn btn-danger">Rời phòng</button></div>
           <div class="helper">Chủ phòng cần giữ trình duyệt mở. Nếu chủ phòng thoát hoặc mất kết nối, phòng sẽ ngừng hoạt động.</div>
         </div>
       </div>
@@ -298,7 +356,11 @@ function createRoom(){if(!window.Peer){setStatus('Không tải được PeerJS',
   peer.on('error',err=>{console.error(err);setStatus('Lỗi PeerJS','bad');toast(peerErrorMessage(err));$('createRoomBtn').disabled=false;$('joinRoomBtn').disabled=false});peer.on('disconnected',()=>{setStatus('Mất kết nối báo hiệu','bad');toast('PeerJS bị ngắt kết nối. Thử tải lại trang nếu không tự phục hồi.')});peer.on('close',()=>{if(role!=='none')setStatus('Kết nối đã đóng','bad')});
 }
 function peerErrorMessage(err){const map={ 'peer-unavailable':'Không tìm thấy phòng. Kiểm tra Peer ID hoặc chủ phòng đã thoát.','network':'Không kết nối được máy chủ báo hiệu PeerJS.','server-error':'Máy chủ báo hiệu PeerJS đang lỗi. Thử lại sau.','unavailable-id':'ID đã được sử dụng. Hãy tạo phòng mới.','browser-incompatible':'Trình duyệt không hỗ trợ WebRTC cần thiết.','ssl-unavailable':'Hãy mở game qua HTTPS (GitHub Pages).'};return map[err?.type]||`Kết nối thất bại${err?.type?': '+err.type:''}. Kiểm tra mạng và thử lại.`}
-function joinRoom(target){target=String(target||$('joinCodeInput').value).trim();if(!target){toast('Hãy nhập Peer ID hoặc mở link mời.');return}$('joinCodeInput').blur();if(!window.Peer){setStatus('Không tải được PeerJS','bad');return}if(role!=='none')leaveRoom(false);role='client';soloMode=false;hostId=target;hostGameConn=null;conns=new Map();controlConns=new Map();inputs=Object.create(null);inputSequence=0;lastReceivedStateSequence=0;displayPositions.clear();world=newWorld();setStatus('Đang kết nối chủ phòng...');$('createRoomBtn').disabled=true;$('joinRoomBtn').disabled=true;$('roomStateHint').textContent='Đang thiết lập WebRTC tới chủ phòng...';peer=new Peer(undefined,{debug:1});peer.on('call',handleIncomingVoiceCall);
+function joinRoom(target){
+  target=String(target||$('joinCodeInput').value).trim();
+  if(/^https?:\\/\\//i.test(target)){try{const inviteUrl=new URL(target);target=inviteUrl.searchParams.get('join')||target}catch(_){}}
+  if(!target){toast('Hãy nhập Peer ID hoặc mở link mời.');return}
+  $('joinCodeInput').blur();if(!window.Peer){setStatus('Không tải được PeerJS','bad');return}if(role!=='none')leaveRoom(false);role='client';soloMode=false;hostId=target;hostGameConn=null;conns=new Map();controlConns=new Map();inputs=Object.create(null);inputSequence=0;lastReceivedStateSequence=0;displayPositions.clear();world=newWorld();setStatus('Đang kết nối chủ phòng...');$('createRoomBtn').disabled=true;$('joinRoomBtn').disabled=true;$('roomStateHint').textContent='Đang thiết lập WebRTC tới chủ phòng...';peer=new Peer(undefined,{debug:1});peer.on('call',handleIncomingVoiceCall);
   peer.on('open',id=>{myId=id;const conn=peer.connect(target,{reliable:true,label:'control',serialization:'binary',metadata:{name:cleanName($('playerName').value)}});hostConn=conn;conn.on('open',()=>{setStatus('Đã kết nối chủ phòng','ok');safeSend(conn,{type:'hello',name:cleanName($('playerName').value)});if(localVoiceStream)announceVoiceReady();$('roomDetails').classList.remove('hidden');$('roomCodeText').textContent=target;$('roomStateHint').textContent='Đã kết nối. Đang chờ chủ phòng xác nhận người chơi.'});conn.on('data',data=>handleClientData(data));conn.on('close',()=>{hostGameConn?.close();hostGameConn=null;setStatus('Mất kết nối chủ phòng','bad');setOverlay('Mất kết nối','Chủ phòng đã rời đi hoặc kết nối bị gián đoạn. Quay về sảnh và thử lại.','CONNECTION LOST')});conn.on('error',err=>{console.error(err);setStatus('Lỗi kết nối','bad');toast(peerErrorMessage(err))})});
   peer.on('error',err=>{console.error(err);setStatus('Không thể tham gia','bad');toast(peerErrorMessage(err));$('createRoomBtn').disabled=false;$('joinRoomBtn').disabled=false});peer.on('disconnected',()=>setStatus('Mất kết nối báo hiệu','bad'));
 }
@@ -307,6 +369,47 @@ function connectGameChannel(){if(role!=='client'||!peer||!hostId||hostGameConn)r
 function handleClientData(data){if(!data||typeof data!=='object')return;if(data.type==='voiceReady'){onPeerVoiceReady(data.peerId);return}if(data.type==='reject'){toast(data.reason||'Không thể tham gia phòng.');setStatus('Bị từ chối','bad');return}if(data.type==='welcome'){myId=data.you||myId;hostId=data.hostId||hostId;if(Array.isArray(data.chat)){world=world||newWorld();world.chat=data.chat;lastChatSignature='';renderChat(world.chat)}setStatus('Đã vào phòng','ok');toast('Đã vào đội. Đang mở kênh game tốc độ cao.');connectGameChannel();return}if(data.type==='chatEntry'&&data.message){world=world||newWorld();world.chat=world.chat||[];if(!world.chat.some(m=>m.id===data.message.id)){world.chat.push(data.message);if(world.chat.length>45)world.chat.shift();renderChat(world.chat)}return}if(data.type==='state'&&data.world){if(Number.isFinite(data.seq)&&data.seq<=lastReceivedStateSequence)return;if(Number.isFinite(data.seq))lastReceivedStateSequence=data.seq;const chat=world?.chat||[];const previousVoiceRoster=Object.keys(world?.players||{}).sort().join('|');world={...data.world,chat};setMap(world.stage||0);hostId=data.hostId||hostId;levelChoiceSending=false;pruneDisplayPositions();renderChat(world.chat||[]);renderLevelUp();if(previousVoiceRoster!==Object.keys(world.players||{}).sort().join('|'))syncVoiceCalls();if(world.started){hideOverlay();if(world.over)showEnd();else $('gameOverOverlay').classList.add('hidden')}else{setOverlay('Đang chờ chủ phòng','Bạn đã kết nối. Chủ phòng sẽ bắt đầu trận khi đội hình sẵn sàng.','CONNECTED · WAITING FOR HOST')}if(role==='client')$('roomStateHint').textContent=world.started?'Đang trong trận — phối hợp với đồng đội.':'Đã kết nối. Chờ chủ phòng bắt đầu.';}}
 function makeInviteLink(){const u=new URL(window.location.href);u.searchParams.set('join',myId);$('copyLinkBtn').dataset.url=u.toString();}
 function makeCurrentInvite(){const u=new URL(window.location.href);u.searchParams.set('join',hostId||myId);return u.toString()}
+function openJoinModal(code=''){
+  $('joinCodeInput').value=String(code||'');
+  $('joinRoomError').textContent='';
+  $('joinRoomError').classList.add('hidden');
+  $('joinRoomModal').classList.remove('hidden');
+  $('joinRoomModal').setAttribute('aria-hidden','false');
+  setTimeout(()=>$('joinCodeInput').focus(),40);
+}
+function closeJoinModal(){
+  $('joinRoomModal').classList.add('hidden');
+  $('joinRoomModal').setAttribute('aria-hidden','true');
+}
+function updateShareLinks(){
+  const url=makeCurrentInvite();
+  const text='Tham gia phòng DEAD SIGNAL — Zombie Co-op cùng mình!';
+  $('shareLinkInput').value=url;
+  $('shareWhatsApp').href='https://wa.me/?text='+encodeURIComponent(text+' '+url);
+  $('shareTelegram').href='https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent(text);
+  $('shareFacebook').href='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(url);
+  $('shareEmail').href='mailto:?subject='+encodeURIComponent('Mời tham gia phòng DEAD SIGNAL')+'&body='+encodeURIComponent(text+'\n'+url);
+}
+function openShareModal(){
+  updateShareLinks();
+  $('shareRoomModal').classList.remove('hidden');
+  $('shareRoomModal').setAttribute('aria-hidden','false');
+}
+function closeShareModal(){
+  $('shareRoomModal').classList.add('hidden');
+  $('shareRoomModal').setAttribute('aria-hidden','true');
+}
+async function shareRoomViaDevice(){
+  const url=makeCurrentInvite();
+  if(!navigator.share){
+    toast('Trình duyệt chưa hỗ trợ bảng chia sẻ hệ thống. Hãy chọn WhatsApp, Telegram, Facebook, Email hoặc sao chép link.');
+    return;
+  }
+  try{
+    await navigator.share({title:'DEAD SIGNAL — Zombie Co-op',text:'Tham gia phòng của mình!',url});
+    closeShareModal();
+  }catch(err){if(err?.name!=='AbortError')toast('Không thể mở bảng chia sẻ. Hãy chọn một nền tảng bên dưới.')}
+}
 function removeConnection(id){if(role!=='host'||!world)return;const control=controlConns.get(id),game=conns.get(id);if(world.players[id]){addChat('',`${world.players[id].name} đã rời phòng.`,true);delete world.players[id]}delete inputs[id];lastInputSequences.delete(id);voiceReadyPeers.delete(id);const timer=voiceFallbackTimers.get(id);if(timer){clearTimeout(timer);voiceFallbackTimers.delete(id)}closeVoiceCall(id);controlConns.delete(id);conns.delete(id);if(world.levelUp?.choices&&Object.prototype.hasOwnProperty.call(world.levelUp.choices,id)){delete world.levelUp.choices[id];finishLevelUpIfReady()}if(control?.open)try{control.close()}catch(_){}if(game?.open)try{game.close()}catch(_){}updateRoster();broadcastState()}
 function broadcastState(){if(role!=='host'||!world)return;const packet={type:'state',seq:++stateSequence,hostId:myId,world:networkWorld()};for(const conn of conns.values())safeSend(conn,packet)}
 function leaveRoom(showMessage=true){stopVoiceChat();if(peer){try{peer.destroy()}catch(e){}}peer=null;hostConn=null;hostGameConn=null;conns=new Map();controlConns=new Map();lastInputSequences.clear();displayPositions.clear();framePositionCache.clear();world=null;inputs=Object.create(null);role='none';myId=null;hostId=null;soloMode=false;$('roomDetails').classList.add('hidden');$('createRoomBtn').disabled=false;$('joinRoomBtn').disabled=false;$('startGameBtn').disabled=true;$('playerCount').textContent='0 / 4';$('playerList').innerHTML='<div class="player-card"><div class="avatar" style="background:#b9f566">?</div><div class="player-info"><div class="player-name">Đang chờ kết nối</div><div class="player-detail">Tạo phòng hoặc tham gia phòng có sẵn</div></div></div>';$('rosterSide').innerHTML='<div class="helper" style="margin:0">Người chơi sẽ xuất hiện tại đây khi kết nối.</div>';$('gameOverOverlay').classList.add('hidden');$('levelUpOverlay').classList.add('hidden');lastLevelUiKey='';$('medkitCount').textContent='×0';$('flareCount').textContent='×0';$('shieldCount').textContent='×0';$('useMedkitBtn').disabled=true;$('useFlareBtn').disabled=true;$('useShieldBtn').disabled=true;$('startGameBtn').textContent='▶ Bắt đầu trận';lastChatCount=-1;lastChatSignature='';$('chatMessages').replaceChildren();const m=document.createElement('div');m.className='chat-message system';m.textContent='[HỆ THỐNG] Kênh liên lạc đang chờ kết nối.';$('chatMessages').appendChild(m);setOverlay('Chuẩn bị sống sót','Tạo phòng mới hoặc tham gia bằng Peer ID. Khi đội hình đã sẵn sàng, bắt đầu trận để chống lại từng đợt zombie.','WAITING FOR SURVIVORS');setStatus('Chưa kết nối');updateVoiceUi();toast('Đã rời phòng.');if(showMessage)drawIdleBackground()}
@@ -358,8 +461,28 @@ function frame(now){const dt=Math.min(.033,Math.max(0,(now-lastFrame)/1000));las
 function addHostChat(text){const t=String(text||'').trim().slice(0,160);if(!t)return;if(role==='host'||role==='solo'){addChat(world?.players?.[myId]?.name||cleanName($('playerName').value),t,false)}else if(role==='client'&&hostConn?.open){safeSend(hostConn,{type:'chat',text:t})}}
 $('voiceMicBtn').addEventListener('click',toggleVoiceMic);$('voiceOutputBtn').addEventListener('click',toggleRemoteAudio);window.addEventListener('pointerdown',()=>{if(!remoteAudioMuted)for(const audio of voiceAudioElements.values()){const p=audio.play();if(p&&typeof p.catch==='function')p.catch(()=>{})}},{passive:true});updateVoiceUi();
 $('createRoomBtn').addEventListener('click',createRoom);
-$('joinRoomBtn').addEventListener('click',()=>joinRoom($('joinCodeInput').value));
-$('joinCodeInput').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom($('joinCodeInput').value)});
+$('joinRoomBtn').addEventListener('click',()=>openJoinModal(new URLSearchParams(location.search).get('join')||''));
+$('joinRoomForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const code=$('joinCodeInput').value.trim();
+  if(!code){$('joinRoomError').textContent='Vui lòng nhập Peer ID hoặc link mời.';$('joinRoomError').classList.remove('hidden');return}
+  closeJoinModal();
+  joinRoom(code);
+});
+$('cancelJoinRoomBtn').addEventListener('click',closeJoinModal);
+$('closeJoinRoomModalBtn').addEventListener('click',closeJoinModal);
+$('joinRoomModal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeJoinModal()});
+$('shareLinkBtn').addEventListener('click',openShareModal);
+$('copyShareLinkBtn').addEventListener('click',()=>copyText(makeCurrentInvite()));
+$('nativeShareBtn').addEventListener('click',shareRoomViaDevice);
+$('closeShareRoomModalBtn').addEventListener('click',closeShareModal);
+$('shareRoomModal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeShareModal()});
+window.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    closeJoinModal();
+    closeShareModal();
+  }
+});
 $('saveNameBtn').addEventListener('click',()=>{const n=cleanName($('playerName').value);$('playerName').value=n;try{localStorage.setItem('deadSignalName',n)}catch(e){}nameSaved=true;toast('Đã lưu tên người chơi.')});
 $('startGameBtn').addEventListener('click',()=>{if(role==='host'){document.activeElement?.blur?.();startWorld()}else toast('Chỉ chủ phòng mới có thể bắt đầu trận.')});
 $('soloBtn').addEventListener('click',()=>{document.activeElement?.blur?.();startSolo()});
@@ -388,7 +511,7 @@ joy.addEventListener('pointerdown',e=>{e.preventDefault();if(joystickPointer!==n
 function moveJoystick(e){if(!joystickRect)joystickRect=joy.getBoundingClientRect();const cx=joystickRect.left+joystickRect.width/2,cy=joystickRect.top+joystickRect.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const max=32,len=Math.hypot(dx,dy);if(len>max){dx=dx/len*max;dy=dy/len*max}touchInput={x:dx/max,y:dy/max};knob.style.left=`${30+dx}px`;knob.style.top=`${30+dy}px`}
 const dashBtn=$('mobileDashBtn');dashBtn.addEventListener('pointerdown',e=>{e.preventDefault();mobileDash=true;dashBtn.classList.add('active');try{dashBtn.setPointerCapture(e.pointerId)}catch(_){}});function endDash(){mobileDash=false;dashBtn.classList.remove('active')}['pointerup','pointercancel','lostpointercapture'].forEach(ev=>dashBtn.addEventListener(ev,endDash));const fireBtn=$('mobileFireBtn');fireBtn.addEventListener('pointerdown',e=>{e.preventDefault();firePointer=e.pointerId;mobileFire=true;fireBtn.classList.add('active');try{fireBtn.setPointerCapture(e.pointerId)}catch(_){}});function endFire(e){if(firePointer!==null&&(e?.pointerId===undefined||e.pointerId===firePointer)){mobileFire=false;firePointer=null;fireBtn.classList.remove('active')}}['pointerup','pointercancel','lostpointercapture'].forEach(ev=>fireBtn.addEventListener(ev,endFire));window.addEventListener('pointerup',e=>{if(joystickPointer===e.pointerId)resetJoystick();endFire(e)});window.addEventListener('pointercancel',e=>{if(joystickPointer===e.pointerId)resetJoystick();endFire(e)});
 try{const saved=localStorage.getItem('deadSignalName');if(saved)$('playerName').value=saved;else $('playerName').value=`Survivor${Math.floor(10+Math.random()*90)}`}catch(e){$('playerName').value='Survivor'}
-const query=new URLSearchParams(location.search);const invited=query.get('join');if(invited){$('joinCodeInput').value=invited;$('roomStateHint').textContent='Bạn được mời vào một phòng. Nhấn Tham gia để kết nối.'}
+const query=new URLSearchParams(location.search);const invited=query.get('join');if(invited){$('roomStateHint').textContent='Bạn được mời vào một phòng. Xác nhận tham gia để kết nối.';setTimeout(()=>openJoinModal(invited),0)}
 window.addEventListener('beforeunload',()=>{try{stopVoiceChat();peer?.destroy()}catch(e){}});
 
 /* Nhạc nền + hiệu ứng: tự tạo bằng Web Audio, không cần file ngoài */
