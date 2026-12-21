@@ -49,14 +49,14 @@ function applyUpgrade(p,o){
  if(k==='roll')p.rolls+=3;
  for(const [id,s] of Object.entries({aid:'medkit',guard:'shield',signal:'flare'}))
   if(k===id)p.supplies[s]=Math.min(3,p.supplies[s]+2);
- p.lastUpgrade=evolution(p)?weaponData[p.weapon].evo:o.title;
+ p.badge=o.tier||0;p.lastUpgrade=evolution(p)?weaponData[p.weapon].evo:o.title;
 }
 function prepare(p,loadout){
  const [job,gun]=Array.isArray(loadout)?loadout:[];
  Object.assign(p,{job:Number.isInteger(job)&&jobs[job]?job:0,weapon:typeof gun==='string'&&Object.hasOwn(weaponData,gun)?gun:'pistol',
   mods:{},ban:[],rolls:3,charges:1,ready:0,scrap:40,shots:0,heat:0,streak:0,peak:0,lastKill:-10,
   bleed:0,held:false,hidden:0,taunt:0,fury:0,usedLife:false,usedShield:false,nextPing:0,
-  dashX:0,dashY:0,aim:0,damageDealt:0,rescues:0,perfectAt:-1});
+  dashX:0,dashY:0,aim:0,damageDealt:0,rescues:0,perfectAt:-1,critAt:-1,badge:0});
  p.skills.dash=1;
  if(p.job===2)p.hp=p.maxHp=150;
  if(p.job===4)p.speedBonus=.25;

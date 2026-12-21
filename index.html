@@ -77,8 +77,15 @@ body.in-match .topbar,body.in-match .intro,body.in-match .setup-grid>.panel,body
 .share-option:hover{border-color:var(--green);background:#1b2a21}
 @media(max-width:480px){.dialog-card{padding:22px 17px}.dialog-card h3{font-size:22px}.share-copy-row{flex-wrap:wrap}.share-copy-row .field{flex:1 1 100%}.share-copy-row .btn{width:100%}.dialog-actions .btn{flex:1}}
 </style>
-<link rel="stylesheet" href="field.css?v=station10"></head>
+<link rel="stylesheet" href="field.css?v=v31"><link rel="stylesheet" href="layout.css?v=v31"></head>
 <body>
+<button class="btn btn-secondary" id="prefs" aria-label="Cài đặt">⚙</button>
+<aside id="preferences" hidden><button class="btn btn-quiet" id="closePrefs">✕</button><b>Cài đặt</b>
+<label>Đồ họa<select id="graphics"><option value="0">Thấp</option><option value="1">Vừa</option><option value="2" selected>Cao</option></select></label>
+<label>Cỡ nút<input type="range" id="size" min="42" max="72" value="54"></label>
+<label>Cách đáy<input type="range" id="lift" min="6" max="55" value="15"></label>
+<label>Cách phải<input type="range" id="inset" min="8" max="80" value="14"></label>
+<label>Rung khi hỗ trợ<input type="checkbox" id="buzz"></label></aside>
 <div id="rotate"><div>⛶</div><b>Chạm để mở toàn màn hình</b><small>Game chơi được ở cả chiều dọc và chiều ngang.</small></div>
 <div id="joinRoomModal" class="dialog-backdrop hidden" aria-hidden="true">
   <form id="joinRoomForm" class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="joinRoomTitle">
@@ -121,16 +128,16 @@ body.in-match .topbar,body.in-match .intro,body.in-match .setup-grid>.panel,body
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M7 4.5 10 7l4-1 3 3-1 3 2 3-2 4H7l-2-4 2-3-1-4 1-3.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m9 11 1.2 1M14 11l1.2 1M9 16h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
-      <div><h1>DEAD SIGNAL</h1><p>ZOMBIE CO-OP / SURVIVAL PROTOCOL</p></div>
+      <div><h1>DEAD SIGNAL</h1><p>SURVIVAL  /  V3</p></div>
     </div>
-    <div id="networkStatus" class="status"><span class="status-dot"></span><span id="networkStatusText">Chưa kết nối</span></div>
+    <button id="crewToggle" class="btn btn-secondary">☏ Liên lạc</button><div id="networkStatus" class="status"><span class="status-dot"></span><span id="networkStatusText">Chưa kết nối</span></div>
   </header>
 
   <section class="intro">
-    <div><div class="eyebrow">Co-op survival // build 01</div><h2>Sống sót cùng đồng đội.</h2><p>Hợp tác tiêu diệt zombie, bảo vệ đội hình và sống sót qua từng đợt tấn công. Tạo phòng rồi gửi link mời cho 1–3 người bạn.</p></div>
-    <div class="tag">2–4 SURVIVORS · NO SAVE</div>
+    <div><div class="eyebrow">DEAD SIGNAL / 03</div><h2>Đội hình xuất kích</h2><p>10 khu vực · 20 đợt · 4 chỉ huy</p></div>
+    <canvas id="stagePreview" width="900" height="300" aria-label="Đội hình và trang bị"></canvas>
+    <p>Chọn nghề và vũ khí. Giữ trạm, thu thập vật tư và cùng nhau di tản.</p>
   </section>
-
   <section class="setup-grid">
     <div class="panel">
       <div class="panel-head"><div><div class="panel-title">Kết nối đội hình</div><div class="panel-sub" style="margin-top:5px">Tạo phòng hoặc nhập mã phòng của bạn bè.</div></div><span class="pill">P2P <b>ONLINE</b></span></div>
@@ -154,7 +161,10 @@ body.in-match .topbar,body.in-match .intro,body.in-match .setup-grid>.panel,body
     <div class="panel">
       <div class="panel-head"><div><div class="panel-title">Đội hình / squad</div><div class="panel-sub" style="margin-top:5px">Tối đa 4 người trong một phòng.</div></div><span id="playerCount" class="pill">0 / 4</span></div>
       <div class="panel-body">
-        <div id="playerList" class="player-list"><div class="player-card"><div class="avatar" style="background:#b9f566">?</div><div class="player-info"><div class="player-name">Đang chờ kết nối</div><div class="player-detail">Tạo phòng hoặc tham gia phòng có sẵn</div></div></div></div>
+        <label class="small-label" for="mode">Độ khó · chủ phòng chọn</label>
+<select class="field" id="mode"><option value="0">Tân binh · địch yếu hơn</option><option value="1" selected>Sinh tồn · tiêu chuẩn</option><option value="2">Ác mộng · địch mạnh hơn</option></select>
+<button class="btn btn-primary" hidden id="ready">Sẵn sàng</button>
+<div id="playerList" class="player-list"><div class="player-card"><div class="avatar" style="background:#b9f566">?</div><div class="player-info"><div class="player-name">Đang chờ kết nối</div><div class="player-detail">Tạo phòng hoặc tham gia phòng có sẵn</div></div></div></div>
         <div class="row" style="margin-top:12px;align-items:stretch"><button id="startGameBtn" class="btn btn-primary" style="flex:1" disabled>▶ Bắt đầu trận</button><button id="soloBtn" class="btn btn-quiet">Thử solo</button></div>
         <div class="helper">“Thử solo” dùng để kiểm tra game một mình. Để chơi co-op, mời ít nhất một đồng đội trước khi bắt đầu.</div>
       </div>
@@ -201,10 +211,11 @@ body.in-match .topbar,body.in-match .intro,body.in-match .setup-grid>.panel,body
   </main>
   <p class="footnote">DEAD SIGNAL là bản thử nghiệm co-op chạy trên trình duyệt. Giao diện có thể lưu trên GitHub Pages; kết nối chơi dùng PeerJS/WebRTC và không lưu trận đấu lên máy chủ. Nếu kết nối ngang hàng bị chặn bởi NAT hoặc tường lửa, bạn có thể cần mạng khác hoặc cấu hình TURN. Thư viện: <a href="https://peerjs.com/" target="_blank" rel="noopener">PeerJS</a>.</p>
 </div>
-<script src="arsenal.js?v=station10"></script>
-<script src="combat.js?v=station10"></script>
-<script src="campaign.js?v=station10"></script>
-<script src="enemies.js?v=station10"></script>
-<script src="field.js?v=station10"></script>
-<script src="game.js?v=station10"></script>
+<script src="arsenal.js?v=v31"></script>
+<script src="combat.js?v=v31"></script>
+<script src="campaign.js?v=v31"></script>
+<script src="enemies.js?v=v31"></script>
+<script src="field.js?v=v31"></script>
+<script src="vanguard.js?v=v31"></script>
+<script src="game.js?v=v31"></script>
 </body></html>

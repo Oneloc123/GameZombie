@@ -7,7 +7,7 @@ for(const file of [...Array.from(fs.readFileSync('index.html','utf8').matchAll(/
 }
 
 function tab(){
- const ctx=vm.createContext({...box,BroadcastChannel,document:{createTextNode:stub,getElementById:id=>id==='job'?{value:'1',add(){} }:id==='gun'?{value:'tesla',add(){}}:stub,querySelector:stub,querySelectorAll:()=>[],createElement:stub,body:stub,addEventListener:stub}});
+ const ctx=vm.createContext({...box,BroadcastChannel,document:{documentElement:stub,createTextNode:stub,getElementById:id=>id==='job'?{value:'1',add(){} }:id==='gun'?{value:'tesla',add(){}}:stub,querySelector:stub,querySelectorAll:()=>[],createElement:stub,body:stub,addEventListener:stub}});
  const run=s=>vm.runInContext(s,ctx);
  for(const file of fs.readFileSync('index.html','utf8').matchAll(/<script src="([a-z]+\.js)(?:\?[^"]*)?"/g))run(fs.readFileSync(file[1],'utf8'));
  return run;
@@ -25,6 +25,7 @@ async function until(ok){
   host("world=newWorld();role='host';myId=hostId='test-host';peer={id:myId};world.players[myId]=makePlayer(myId,'Host',0);serveTabs(myId)");
   guest("role='client';world=newWorld();hostId='test-host';myId='guest';tryTab(hostId,myId,()=>assert.fail())");
   await until(()=>host("conns.has('guest')"));
+  guest("safeSend(hostConn,{type:'prepared',flag:true})");await until(()=>host("world.players.guest.prepared"));
   host('startWorld()');
   await until(()=>guest('world.started'));
   guest("assert.equal(world.players.guest.job,1);command('cast')");

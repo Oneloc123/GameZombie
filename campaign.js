@@ -36,7 +36,7 @@ function startWave(){
   }
  }
  if(!w.bossDown)spawnEnemy('boss',freeSpot(68));
- if(w.event===5)for(let i=0;i<10;i++)spawnZombie();
+ w.warning=w.elapsed+([0,1,2,5,7,9].includes(w.event)?5:0);w.hordePending=w.event===5;
  for(const p of team()){p.invuln=2;p.scrap+=10}
  addChat('','Đợt '+n+' · '+(w.bossDown?events[w.event]||'Khởi động':bosses[n/5-1]),true);
 }
@@ -140,6 +140,7 @@ function fieldTick(dt){
  const w=world,t=w.elapsed,ps=living();
  w.marks=w.marks.filter(a=>a.until>t);w.pings=w.pings.filter(a=>a.until>t);
  if(w.rest)return;
+ if(w.hordePending&&t>=w.warning){w.hordePending=false;for(let i=0;i<10;i++)spawnZombie()}
  for(const b of w.builds){
   b.life-=dt;const p=w.players[b.owner];
   if(!p||b.life<=0||b.hp<=0){b.life=0;continue}
@@ -170,7 +171,7 @@ function fieldTick(dt){
  for(const p of ps){
   const m=p.mods;
   if(w.event===2&&tick%4===0&&rainPhase(w).wet&&!atStation(p)&&dist(p,w.site)>w.site.r)hurtPlayer(p,5);
-  if(w.event===7&&dist(p,w.site)<110)hurtPlayer(p,8);
+  if(w.event===7&&t>=(w.warning||0)&&dist(p,w.site)<110)hurtPlayer(p,8);
   if([3,4].includes(w.event)&&dist(p,w.site)<45){
    for(const q of ps){q.scrap+=65;heal(q,30);q.rolls++}
    w.event=-1;mark(p,'+65 · +1 đổi');

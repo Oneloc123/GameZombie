@@ -10,7 +10,7 @@ function mark(a,label,color='#ffdf84',r=0,duration=.48,end=null){
 function hurtPlayer(p,raw){
  if(!p.alive||p.invuln>0||world.over)return;
  const m=p.mods;
- p.hp=Math.max(0,p.hp-Math.max(3,raw-p.armor)*(p.shieldTime>0?.25:1)*(atStation(p)?.5:1));
+ p.hp=Math.max(0,p.hp-Math.max(3,raw*([.75,1,1.25][world.mode]||1)-p.armor)*(p.shieldTime>0?.25:1)*(atStation(p)?.5:1));
  p.invuln=m.ward?.65:.22;
  if(m.immortal&&!p.usedShield&&p.hp<p.maxHp*.2){p.shieldTime=4;p.usedShield=true}
  if(m.thorns)area(p,p,88,3);
@@ -57,6 +57,9 @@ function hit(p,z,n,crit=false,push=0,angle=0){
   p.damageDealt+=Math.min(z.hp,n);
   if(p.mods.vamp)heal(p,Math.min(z.hp,n)*.05);
  }
+ if(crit&&p)p.critAt=world.elapsed;
+ z.impact=angle;if(push)z.lean=world.elapsed+.12;
+ z.tint=z.burn>world.elapsed?'#f47f37':z.ice>world.elapsed?'#74d7ff':p?.weapon==='tesla'?'#83b4ff':'#754344';
  z.hp-=n;z.flash=world.elapsed+.075;
  mark(z,(crit?'✦ ':'')+Number(n.toFixed(1)),crit?'#ffe055':'#fff');
  if(z.hp<=0){killZombie(z,p?.id);return}
@@ -88,8 +91,8 @@ function stepPlayer(p,dt){
   p.charges--;if(!p.dashCooldown)p.dashCooldown=cd;
   const dir=l>.05?Math.atan2(y,x):a.manual?a.angle:p.aim;
   p.dashX=Math.cos(dir);p.dashY=Math.sin(dir);p.dashTime=.15;p.invuln=Math.max(.12,p.invuln);p.dashed=t;
-  if(m.perfect&&(world.zombies.some(z=>dist(z,p)<z.r+33&&z.attack<.16)||world.acid.some(b=>dist(b,p)<44))){
-   p.charges=cap;p.dashCooldown=0;mark(p,'PERFECT','#82ffda');
+  if(m.perfect&&(world.hazards.some(h=>h.at>=t&&h.at-t<=.14&&dist(p,h)<h.r)||world.zombies.some(z=>dist(z,p)<z.r+33&&z.attack<.16)||world.acid.some(b=>dist(b,p)<44))){
+   p.perfectAt=t;p.charges=Math.min(cap,p.charges+1);if(p.charges===cap)p.dashCooldown=0;mark(p,'PERFECT','#82ffda');
   }
   if(m.shadow)place(p,'decoy',p,3);
   if(m.shockDash)chain(p,p,5,6);
@@ -112,7 +115,7 @@ function stepPlayer(p,dt){
  const damage=w.damage*(1+(p.weaponLevel-1)*.2+.2*(m.power||0)+(p.job===0?.2:0))*
  (evo?1.6:1)*(m.glass?2:1)*(m.rage?2-p.hp/p.maxHp:1)*(m.lucky&&p.shots%10===0?5:1)*(crit?2+(m.sharp?.5:0):1);
  if(k==='mini'||m.heat)p.heat=Math.min(1.3,p.heat+.11);
- p.cooldown=w.cooldown/(1+.12*(m.haste||0)+p.heat+(t<p.fury?1:0));
+ p.cooldown=w.cooldown/(p.perfectAt>=0&&t-p.perfectAt<2?1.2:1)/(1+.12*(m.haste||0)+p.heat+(t<p.fury?1:0));
  if(k==='knife'){
   for(const z of [...world.zombies])if(dist(z,p)<w.range+z.r&&clearShot(p,z)&&(evo||Math.cos(Math.atan2(z.y-p.y,z.x-p.x)-p.aim)>.25))hit(p,z,damage,crit,20,p.aim);
   return;
@@ -145,6 +148,7 @@ function fly(dt){
    b.x+=b.vx*dt/steps;b.y+=b.vy*dt/steps;
    const prop=world.props.find(o=>!o.open&&o.hp>0&&dist(o,b)<o.r);
    if(prop||b.life<=0||b.x<0||b.y<0||b.x>WORLD_W||b.y>WORLD_H||hitsObstacle(b.x,b.y,3)){
+    if(prop||hitsObstacle(b.x,b.y,3))mark(b,'✦','#ffc67e',0,.16);
     if(prop){prop.hp-=b.damage;if(prop.hp<=0&&prop.kind==='barrel')area(p,prop,155,18)}
     if(k==='rocket')area(p,b,110,b.damage);
     return false;
