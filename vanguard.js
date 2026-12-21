@@ -219,6 +219,10 @@ function feedback(p,cur,prev){
  if(p.charges>prev.charges)playCue(470,760,.08);
  if(cur.streak>prev.streak&&cur.streak>=2)playCue(300+Math.min(900,cur.streak*32),800);
  if(cur.crit>prev.crit)playCue(1450,430,.055);
+ if(cur.shot!==prev.shot&&cur.shot!=null){
+  const tones={knife:510,tesla:960,flame:120,dual:360,mini:90,boom:570,smg:300,sniper:78,rocket:60};
+  if(tones[p.weapon])playCue(tones[p.weapon],p.weapon==='tesla'?1720:50,.085);
+ }
  if(cur.shot!==prev.shot&&cur.shot!=null&&detail&&!reducedMotion.matches&&p.weapon!=='knife'){
   const a=p.aim;
   debrisAt({x:p.x+31*Math.cos(a),y:p.y+31*Math.sin(a)},'smoke',Math.cos(a)*28,Math.sin(a)*28-20,.36);
@@ -260,7 +264,7 @@ function statsHud(w,p,cam){
  const t=w.elapsed,S=STAGES[w.stage],alive=Object.values(w.players),boss=w.zombies.find(z=>z.type==='boss');
  const progress=Math.min(S.goal,w.progress),done=progress>=S.goal;
  const target=w.exit||w.safe||(!done&&w.zone)||w.items.slice().sort((a,b)=>dist(a,p)-dist(b,p))[0]||boss;
- const scale=W<1100?.82:1;
+ const scale=Math.min(1,W/1040);
  ctx.save();ctx.scale(scale,scale);
  const width=W/scale,h=H/scale,center=width/2;
  const txt=(s,x,y,col='#ecf2ef',n=15,align='left')=>{
@@ -287,9 +291,9 @@ function statsHud(w,p,cam){
  const phase=rainPhase(w),wait=Math.ceil((w.warning||0)-t);
  const weather=w.event===2?(phase.wet?'MƯA AXIT ':'TẠNH MƯA ')+phase.left+'s':events[w.event]||'';
  const sub=w.exit?'DI TẢN  '+Math.min(5,w.exit.hold).toFixed(1)+'/5s':w.rest?'MỞ XƯỞNG [B]   '+Math.ceil(w.rest)+'s':wait>0?'⚠ '+weather.split(' ·')[0]+'  '+wait+'s':weather;
- const objective=w.exit?'Giữ vòng xanh':(done?'✓ ':'')+S.text+'  '+(S.type==='hold'?progress.toFixed(1):progress)+'/'+S.goal;
+ const objective=w.exit?'Giữ vòng xanh':(done?'✓ ':'')+'Màn '+(w.stage+1)+' · '+(S.type==='hold'?'Giữ trạm (s)':S.type==='collect'?'Thu thập':S.type==='boss'?'Hạ boss':'Hạ quái')+'  '+(S.type==='hold'?progress.toFixed(1):progress)+'/'+S.goal;
  rect(ctx,center-196,14,392,sub?92:69,'#071116e6');
- txt('ĐỢT '+w.wave+'/20     '+formatTime(t)+'     '+distToNext()+' QUÁI CÒN LẠI',center,36,'#dfece6',15,'center');
+ txt('ĐỢT '+w.wave+'/20     '+formatTime(t)+'     CÒN '+distToNext()+' QUÁI TRONG ĐỢT',center,36,'#dfece6',15,'center');
  txt(objective+(target?'  › '+Math.ceil(dist(p,target)/10)+' m':''),center,60,done?'#b8f34a':'#71defc',14,'center');
  bar(center-176,70,352,w.exit?w.exit.hold/5:progress/S.goal,done?'#bcff64':'#47d7ff',4);
  if(sub)txt(sub,center,96,'#ffbe61',14,'center');
@@ -298,6 +302,10 @@ function statsHud(w,p,cam){
   const name=[[50,'GODLIKE'],[30,'UNSTOPPABLE'],[20,'MASSACRE'],[10,'RAMPAGE'],[5,'KILLING SPREE'],[3,'TRIPLE KILL'],[2,'DOUBLE KILL']].find(x=>p.streak>=x[0])[1];
   txt(name+' ×'+p.streak,width-24,h*.43,'#ffce70',20+Math.max(0,5-25*(t-p.lastKill)),'right');
   bar(width-188,h*.43+10,164,1-(t-p.lastKill)/2,'#ffa638',4);
+ }
+ if(!isTouchDevice()){
+  const info='Q  ✚ '+p.supplies.medkit+'    G  ✹ '+p.supplies.flare+'    R  ⬡ '+p.supplies.shield;
+  rect(ctx,58,h-51,190,34,'#071118d9');txt(info,70,h-29,'#c4f1d6',15);
  }
  const xp=w.teamXp/w.xpToNext;
  if(xp>.82){ctx.shadowBlur=10;ctx.shadowColor='#b8f34a'}
@@ -318,7 +326,7 @@ function statsHud(w,p,cam){
 }
 function paintLobby(){
  if(loopTime-lobbyTime<1/24)return;
- lobbyTime=loopTime;
+ lobbyTime=loopTime;dossier();
  const c=$('stagePreview').getContext('2d'),t=reducedMotion.matches?0:loopTime;
  const sky=c.createLinearGradient(0,0,0,300);
  sky.addColorStop(0,'#12242d');sky.addColorStop(.66,'#60756a');sky.addColorStop(1,'#10191e');
@@ -355,7 +363,8 @@ function upgradeCard(button,o,p){
  const value={power:20,haste:12,speed:10,vital:25,armor:2,focus:8,regen:1,reach:20,force:50,caliber:3};
  const v=value[o.id],unit=['power','haste','speed','focus','reach','force'].includes(o.id)?'%':'';
  caption.textContent='Cấp '+lv+' → '+(lv+1)+(v?'   ·   '+lv*v+unit+' → '+(lv+1)*v+unit:'');
- if(o.id===w.core||o.id==='level')caption.textContent+='  ◆ '+w.evo+' · cấp 5 + '+cores.find(c=>c.id===w.core).title;
+ if(o.id==='level')caption.textContent+='  ·  +20% sát thương cơ bản';
+ if(o.id===w.core)caption.textContent+='  ◆ '+w.evo+' · cấp 5 + '+cores.find(c=>c.id===w.core).title;
  button.appendChild(caption);
  if(o.tier>=3)button.classList.add('rareDrop');
 }
@@ -433,4 +442,21 @@ function pulseDodge(p){
   const a=visualPosition('player',p),cam=cameraFor(a);
   halo(ctx,a.x-cam.x,a.y-cam.y,100,'#51f6ff92');
  }
+}
+
+let kitSignature='';
+function dossier(){
+ const [j,k]=safeKit(loadout()),w=weaponData[k];
+ const signature=j+'/'+k;
+ if(kitSignature===signature)return;
+ kitSignature=signature;
+ const passive=['+20% sát thương','Túi máu hồi 68 HP','150 HP ban đầu','Trụ gây thêm 50% sát thương','+25% tốc độ di chuyển','+30% tỉ lệ chí mạng'];
+ const active=['Bắn nhanh gấp đôi trong 6 giây.','Đặt trạm hồi máu trong 8 giây.','Thu hút địch và bật khiên trong 6 giây.','Đặt trụ tự động bắn trong 12 giây.','Ẩn khỏi tầm truy đuổi trong 5 giây.','Bắn xuyên mục tiêu theo hướng ngắm.'];
+ $('operatorName').textContent=jobs[j];
+ $('passive').textContent=passive[j];$('skillText').textContent=active[j];
+ $('weaponTitle').textContent=w.name;
+ $('powerStat').textContent=Number((w.damage*(j===0?1.2:1)).toFixed(2))+(w.pellets>1?' × '+w.pellets:'');
+ $('rateStat').textContent=(1/w.cooldown).toFixed(1)+'/s';
+ $('critStat').textContent=j===5?'38%':'8%';
+ $('evolution').textContent='Cấp 5 + '+cores.find(o=>o.id===w.core).title+' → '+w.evo;
 }
