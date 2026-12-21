@@ -38,9 +38,8 @@ body.in-match .topbar,body.in-match .intro,body.in-match .setup-grid>.panel,body
 .touch-controls>div,.touch-controls .fire-btn{display:none}.touch-controls .quick{display:flex;gap:10px;pointer-events:auto}.quick .dash-btn,#mobileDashBtn{min-width:58px;min-height:48px;margin:0;font-size:12px}
 @media(pointer:coarse){.in-match .touch-controls{display:flex}}
 #rotate{display:none;position:fixed;inset:0;z-index:100;background:#0b1112;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:30px}#rotate div{font-size:56px}
-@media(orientation:portrait) and (pointer:coarse){#rotate{display:flex}}
 @media(pointer:coarse){body:not(.in-match) .app{display:block;overflow:auto}body:not(.in-match) .app .panel{margin-bottom:10px}}
-.landscape-gate #rotate{display:flex}
+.mobile-fullscreen-gate #rotate{display:flex}
 @media (orientation:landscape) and (pointer:coarse){
   body:not(.in-match) .app{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);gap:8px;height:100dvh;overflow:hidden;padding:8px 10px}
   body:not(.in-match) .app .panel{margin-bottom:0;min-height:0}
@@ -57,7 +56,7 @@ body.in-match .topbar,body.in-match .intro,body.in-match .setup-grid>.panel,body
 </style>
 </head>
 <body>
-<div id="rotate"><div>📱↻</div><b>Xoay ngang điện thoại để chơi</b><small>Nếu màn hình không xoay, hãy tắt khoá xoay trong cài đặt nhanh.</small></div>
+<div id="rotate"><div>⛶</div><b>Chạm để mở toàn màn hình</b><small>Game chơi được ở cả chiều dọc và chiều ngang.</small></div>
 <div class="hud-corner"><button id="aimBtn" class="btn" title="Đổi chế độ ngắm (phím F)"></button><button id="menuBtn" class="btn" title="Tiếp tế, voice, chat">☰ Menu</button><button id="fsBtn" class="btn" title="Toàn màn hình">⛶</button><button id="exitBtn" class="btn" title="Rời trận">✕</button></div>
 <div class="app">
   <header class="topbar">
@@ -212,7 +211,7 @@ const BASE=obstacles.map(o=>({...o}));
 const STAGES=[
  {name:'Khu phố bỏ hoang',ground:'#202c27',road:'#2c3933',wall:'#35433d',goal:125,type:'kill',map:0,text:'Tiêu diệt zombie',types:['walker','walker','walker','runner']},
  {name:'Bệnh viện nhiễm dịch',ground:'#222a35',road:'#313c49',wall:'#465466',goal:20,type:'collect',map:1,text:'Thu thập mẫu kháng virus',types:['walker','runner','spitter']},
- {name:'Nhà máy hoá chất',ground:'#31271f',road:'#423428',wall:'#5a4535',goal:175,type:'hold',map:2,text:'Giữ trạm phát sóng (giây)',types:['walker','runner','spitter','tank','boomer']},
+ {name:'Nhà máy hoá chất',ground:'#31271f',road:'#423428',wall:'#5a4535',goal:45,type:'hold',map:2,text:'Giữ trạm phát sóng (giây)',types:['walker','runner','spitter','tank','boomer']},
  {name:'Ga tàu điện ngầm',ground:'#1d1f22',road:'#34363b',wall:'#4a4d55',goal:150,type:'kill',map:4,text:'Tiêu diệt zombie',types:['walker','runner','runner','spitter']},
  {name:'Trường học bỏ hoang',ground:'#2a2a1f',road:'#3b3a2a',wall:'#59563a',goal:24,type:'collect',map:2,text:'Thu thập thiết bị',types:['walker','runner','boomer']},
  {name:'Bến cảng',ground:'#17282f',road:'#22404a',wall:'#35606b',goal:200,type:'hold',map:1,text:'Giữ vị trí (giây)',types:['walker','spitter','tank']},
@@ -355,7 +354,7 @@ function drawWorld(){resizeView();if(!world||!world.started){drawIdleBackground(
   for(const q of Object.values(world.players||{})){const qp=visualPosition('player',q);ctx.save();ctx.translate(qp.x,qp.y);const inp=inputs[q.id];const angle=q.aim||0;ctx.fillStyle='#0008';ctx.beginPath();ctx.ellipse(1,13,18,9,0,0,Math.PI*2);ctx.fill();if(!q.alive){ctx.globalAlpha=.4;ctx.fillStyle='#6b7770';ctx.beginPath();ctx.arc(0,0,14,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#ff6660';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-8,-8);ctx.lineTo(8,8);ctx.moveTo(8,-8);ctx.lineTo(-8,8);ctx.stroke();ctx.restore();continue}ctx.rotate(angle);if(q.weapon==='knife'){ctx.strokeStyle='#dce8d9';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(4,0);ctx.lineTo(27,-2);ctx.stroke()}else{ctx.fillStyle='#171e19';ctx.fillRect(1,-4,q.weapon==='shotgun'?31:26,q.weapon==='shotgun'?9:8);ctx.fillStyle='#a7b5aa';ctx.fillRect(q.weapon==='rifle'?13:12,-2,q.weapon==='rifle'?24:18,4)}ctx.restore();ctx.save();ctx.translate(qp.x,qp.y);ctx.fillStyle=q.color||'#b9f566';ctx.beginPath();ctx.arc(0,0,14,0,Math.PI*2);ctx.fill();ctx.strokeStyle=q.id===myId?'#f1ffd9':'#24332b';ctx.lineWidth=q.id===myId?3:2;ctx.stroke();ctx.fillStyle='#17221b';ctx.beginPath();ctx.arc(-4,-3,2.5,0,Math.PI*2);ctx.arc(4,-3,2.5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#111918';ctx.fillRect(-22,-28,44,4);ctx.fillStyle=q.hp>35?'#b9f566':'#ff615c';ctx.fillRect(-22,-28,44*Math.max(0,q.hp/q.maxHp),4);ctx.font='900 12px ui-sans-serif,system-ui';ctx.textAlign='center';ctx.fillStyle='#08100df0';ctx.fillText(q.name,1,-36);ctx.fillStyle=q.color||'#b9f566';ctx.fillText(q.name,0,-37);if(q.id===myId){ctx.strokeStyle='#b9f56677';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,21,0,Math.PI*2);ctx.stroke()}ctx.restore()}
   ctx.restore();drawExtras(cam)}
 function updateLocalInput(){if(world?.paused){if(role==='host'||role==='solo')inputs[myId]=createEmptyInput();return}if(role==='host'||role==='solo'){if(!world||!world.started)return;inputs[myId]=getInput()}else if(role==='client'&&hostGameConn?.open&&world?.started){const now=performance.now();if(now-lastInputSend>=33){lastInputSend=now;const inp=getInput();safeSend(hostGameConn,{type:'input',seq:++inputSequence,input:inp})}}}
-function frame(now){const dt=Math.min(.033,Math.max(0,(now-lastFrame)/1000));lastFrame=now;visualDelta=dt;framePositionCache.clear();loopTime+=dt;updateLocalInput();if(role==='host'||role==='solo'){if(!(role==='solo'&&isTouchDevice()&&innerHeight>innerWidth))simulate(dt);if(role==='host'&&now-lastStateBroadcast>=50){lastStateBroadcast=now;broadcastState()}}if((role==='host'||role==='solo'||role==='client')&&now-lastRosterUpdate>=350){lastRosterUpdate=now;if(world)updateRoster()}drawWorld();fxStep(dt);renderLevelUp();if(now-lastHudUpdate>220){lastHudUpdate=now;if(world){$('aliveStat').textContent=Object.values(world.players||{}).filter(p=>p.alive).length;$('zombieStat').textContent=world.zombies?.length||0;$('killStat').textContent=world.kills||0;$('waveHud').textContent=world.started?world.wave:'—';$('killsHud').textContent=world.kills||0;$('timeHud').textContent=formatTime(world.elapsed||0);$('timeStat').textContent=formatTime(world.elapsed||0);$('levelHud').textContent=world.teamLevel||1;$('xpHud').textContent=`${Math.floor(world.teamXp||0)} / ${world.xpToNext||100}`}}requestAnimationFrame(frame)}
+function frame(now){const dt=Math.min(.033,Math.max(0,(now-lastFrame)/1000));lastFrame=now;visualDelta=dt;framePositionCache.clear();loopTime+=dt;updateLocalInput();if(role==='host'||role==='solo'){simulate(dt);if(role==='host'&&now-lastStateBroadcast>=50){lastStateBroadcast=now;broadcastState()}}if((role==='host'||role==='solo'||role==='client')&&now-lastRosterUpdate>=350){lastRosterUpdate=now;if(world)updateRoster()}drawWorld();fxStep(dt);renderLevelUp();if(now-lastHudUpdate>220){lastHudUpdate=now;if(world){$('aliveStat').textContent=Object.values(world.players||{}).filter(p=>p.alive).length;$('zombieStat').textContent=world.zombies?.length||0;$('killStat').textContent=world.kills||0;$('waveHud').textContent=world.started?world.wave:'—';$('killsHud').textContent=world.kills||0;$('timeHud').textContent=formatTime(world.elapsed||0);$('timeStat').textContent=formatTime(world.elapsed||0);$('levelHud').textContent=world.teamLevel||1;$('xpHud').textContent=`${Math.floor(world.teamXp||0)} / ${world.xpToNext||100}`}}requestAnimationFrame(frame)}
 function addHostChat(text){const t=String(text||'').trim().slice(0,160);if(!t)return;if(role==='host'||role==='solo'){addChat(world?.players?.[myId]?.name||cleanName($('playerName').value),t,false)}else if(role==='client'&&hostConn?.open){safeSend(hostConn,{type:'chat',text:t})}}
 $('voiceMicBtn').addEventListener('click',toggleVoiceMic);$('voiceOutputBtn').addEventListener('click',toggleRemoteAudio);window.addEventListener('pointerdown',()=>{if(!remoteAudioMuted)for(const audio of voiceAudioElements.values()){const p=audio.play();if(p&&typeof p.catch==='function')p.catch(()=>{})}},{passive:true});updateVoiceUi();
 $('createRoomBtn').addEventListener('click',createRoom);
@@ -419,47 +418,46 @@ placeAudio();applyAudio();setInterval(placeAudio,150);
 audioBox.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.blur();if(b.id==='musicBtn')musicOn=!musicOn;else sfxOn=!sfxOn;try{localStorage.setItem('dsMusic',musicOn?'1':'0');localStorage.setItem('dsSfx',sfxOn?'1':'0')}catch(_){}applyAudio()});
 ['pointerdown','keydown'].forEach(n=>window.addEventListener(n,initAudio));
 drawIdleBackground();requestAnimationFrame(frame);
-const lockLand=()=>{try{const p=screen.orientation?.lock?.('landscape');p?.catch(()=>{})}catch(_){}};
 const setRotateHint=(title,detail)=>{const box=$('rotate');const heading=box.querySelector('b'),small=box.querySelector('small');if(heading)heading.textContent=title;if(small)small.textContent=detail};
-const isMobileLandscape=()=>isTouchDevice()&&innerWidth>innerHeight;
-const syncLandscapeGame=(fromGesture=false)=>{
-  if(!isMobileLandscape()){
-    document.body.classList.remove('landscape-gate');
-    setRotateHint('Xoay ngang điện thoại để chơi','Nếu màn hình không xoay, hãy tắt khoá xoay trong cài đặt nhanh.');
-    return;
-  }
+const isMobileDevice=()=>isTouchDevice();
+const syncMobileFullscreen=(fromGesture=false)=>{
+  if(!isMobileDevice()){document.body.classList.remove('mobile-fullscreen-gate');return}
   if(world?.started)resizeView();
-  if(document.fullscreenElement){document.body.classList.remove('landscape-gate');lockLand();return}
-  document.body.classList.add('landscape-gate');
-  if(!fromGesture)setRotateHint('Đang mở rộng toàn màn hình…','Nếu trình duyệt chưa tự mở, chạm vào màn hình để tiếp tục.');
+  if(document.fullscreenElement){document.body.classList.remove('mobile-fullscreen-gate');return}
+  document.body.classList.add('mobile-fullscreen-gate');
+  if(!fromGesture)setRotateHint('Chạm để mở toàn màn hình','Game chơi được ở cả chiều dọc và chiều ngang.');
   try{
     const p=document.documentElement.requestFullscreen?.({navigationUI:'hide'});
     if(p&&typeof p.then==='function'){
-      p.then(()=>{document.body.classList.remove('landscape-gate');lockLand()}).catch(()=>{
-        setRotateHint('Chạm để mở rộng toàn màn hình','Trình duyệt cần thao tác chạm để cho phép chế độ toàn màn hình.');
+      p.then(()=>{document.body.classList.remove('mobile-fullscreen-gate')}).catch(()=>{
+        setRotateHint('Chạm để mở toàn màn hình','Chạm vào màn hình để cho phép trình duyệt mở rộng game.');
       });
     }else{
-      setRotateHint('Chạm để mở rộng toàn màn hình','Trình duyệt này không hỗ trợ tự động mở toàn màn hình.');
+      setRotateHint('Chạm để mở toàn màn hình','Trình duyệt này không hỗ trợ tự động mở toàn màn hình.');
     }
   }catch(_){
-    setRotateHint('Chạm để mở rộng toàn màn hình','Trình duyệt cần thao tác chạm để cho phép chế độ toàn màn hình.');
+    setRotateHint('Chạm để mở toàn màn hình','Chạm vào màn hình để cho phép trình duyệt mở rộng game.');
   }
 };
-const goFull=()=>syncLandscapeGame(true);
-window.addEventListener('orientationchange',()=>{clearControls();setTimeout(()=>syncLandscapeGame(false),180)});
+const goFull=()=>syncMobileFullscreen(true);
+window.addEventListener('orientationchange',()=>{clearControls();setTimeout(()=>{if(isMobileDevice()&&!document.fullscreenElement)syncMobileFullscreen(false);if(document.body.classList.contains('in-match'))resizeView()},180)});
 window.addEventListener('resize',()=>{
   if(document.body.classList.contains('in-match'))resizeView();
-  if(isMobileLandscape()&&!document.fullscreenElement&&!document.body.classList.contains('landscape-gate'))syncLandscapeGame(false);
-  if(!isMobileLandscape())document.body.classList.remove('landscape-gate');
+  if(isMobileDevice()&&!document.fullscreenElement)syncMobileFullscreen(false);
+  if(!isMobileDevice())document.body.classList.remove('mobile-fullscreen-gate');
 },{passive:true});
 document.addEventListener('pointerdown',()=>{
-  if(isMobileLandscape()&&!document.fullscreenElement)syncLandscapeGame(true);
+  if(isMobileDevice()&&!document.fullscreenElement)syncMobileFullscreen(true);
 },{capture:true,passive:true});
 document.addEventListener('fullscreenchange',()=>{
-  if(document.fullscreenElement){document.body.classList.remove('landscape-gate');lockLand()}
+  if(document.fullscreenElement)document.body.classList.remove('mobile-fullscreen-gate');
+  else if(isMobileDevice()){
+    document.body.classList.add('mobile-fullscreen-gate');
+    setRotateHint('Chạm để mở toàn màn hình','Game chơi được ở cả chiều dọc và chiều ngang.');
+  }
   if(document.body.classList.contains('in-match'))resizeView();
 });
-if(isMobileLandscape())setTimeout(()=>syncLandscapeGame(false),120);
+if(isMobileDevice())setTimeout(()=>syncMobileFullscreen(false),120);
 $('joinRoomBtn').addEventListener('click',()=>{if(isTouchDevice())goFull()});
 const showAim=()=>$('aimBtn').textContent=autoAim?'🎯 Tự ngắm':'✋ Tự chỉnh';
 const toggleAim=()=>{const me=world?.players?.[myId];if(me)aimAngle=me.aim||0;autoAim=!autoAim;aim.on=false;aim.id=null;try{localStorage.setItem('dsAim',autoAim?'1':'0')}catch(e){}showAim()};
