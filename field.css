@@ -1,0 +1,16 @@
+.kits{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kits label{color:#afc5bc;font:700 12px system-ui;min-width:0}
+.kits select{display:block;width:100%;min-width:0;margin:5px 0 10px;background:#152420;color:#edffed}
+#fieldUI{display:none}
+.in-match #fieldUI{display:flex;gap:5px;position:absolute;left:10px;top:56px;z-index:6}
+#fieldUI button,.rollbar button,.rollbar select{font:700 12px system-ui;padding:9px;border:1px solid #718b7c;border-radius:9px;background:#11221eee;color:#e0f2ea;touch-action:manipulation}
+#fieldUI button:hover,.rollbar button:hover{color:#c9ff75;border-color:#b9f566}
+#fieldUI button:active,#fieldUI button.active{background:#b9f566;color:#10241a}
+#kitPanel{position:absolute;top:42px;left:0;width:min(350px,92vw);background:#0d1c19f7;border:1px solid #51655e;border-radius:14px;padding:14px;max-height:calc(100dvh - 116px);overflow:auto;touch-action:pan-y;color:#d6eadc;font:13px/1.5 system-ui}
+#gear{color:#caff80}
+#plans,#tools,.rollbar{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0}
+#plans button{flex:1 0 44%}
+#hint{color:#b2c5bb}
+.rollbar select{max-width:45%}
+#saveAlly{touch-action:none!important}
+@media(max-height:540px){.in-match #fieldUI{top:40px}#fieldUI button{padding:6px;font-size:11px}#kitPanel{top:33px;max-height:calc(100dvh - 80px)}}
