@@ -14,3 +14,4 @@
 .rollbar select{max-width:45%}
 #saveAlly{touch-action:none!important}
 @media(max-height:540px){.in-match #fieldUI{top:40px}#fieldUI button{padding:6px;font-size:11px}#kitPanel{top:33px;max-height:calc(100dvh - 80px)}}
+#plans button:disabled{opacity:.55;cursor:not-allowed}

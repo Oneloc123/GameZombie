@@ -5,7 +5,7 @@ const structures=['Rào gỗ','Gai','Mìn','Tường thép','Trụ súng','Trạ
 const prices=[20,30,40,60,100,120,150,200];
 const distToNext=()=>Math.max(0,world.nextWaveAt-world.kills);
 function initRun(){
- Object.assign(world,{run:Date.now(),marks:[],builds:[],props:[],rest:0,event:-1,pings:[],hazards:[],bossDown:false,clock:0});
+ Object.assign(world,{exit:null,run:Date.now(),marks:[],builds:[],props:[],rest:0,event:-1,pings:[],hazards:[],bossDown:false,clock:0});
  for(const p of team())prepare(p,p.id===myId?loadout():p.loadout);
  for(const s of STAGES){
   if(s.type==='kill')s.goal=22;
@@ -20,10 +20,11 @@ function startWave(){
  w.safe=null;w.bossDown=n%5!==0;w.rest=0;w.event=n===1?-1:Math.floor(Math.random()*10);
  w.site={...freeSpot(65),r:w.event===2?152:110};
  if(n%2===1){
-  w.builds=[];w.props=[];w.hazards=[];w.pings=[];
+  if(n>1)for(let i=0;i<6;i++)spawnZombie();
+  w.props=[];w.hazards=[];w.pings=[];
   for(const kind of ['barrel','barrel','door','car','generator','fence','barrel']){
    const a=freeSpot(55);
-   if(!w.items.some(i=>dist(i,a)<55)&&!w.props.some(o=>dist(o,a)<80)&&!team().some(p=>dist(p,a)<100))w.props.push({...a,kind,r:kind==='car'?32:21,hp:kind==='barrel'?4:14});
+   if(!w.builds.some(b=>dist(b,a)<70)&&!w.items.some(i=>dist(i,a)<55)&&!w.props.some(o=>dist(o,a)<80)&&!team().some(p=>dist(p,a)<100))w.props.push({...a,kind,r:kind==='car'?32:21,hp:kind==='barrel'?4:14});
   }
  }
  if(!w.bossDown)spawnEnemy('boss',freeSpot(68));
@@ -36,12 +37,27 @@ function waveTick(dt){
  if(!living().length){finish(false);return}
  if(w.rest>0){
   w.rest=Math.max(0,w.rest-dt);
-  if(!w.rest){w.wave++;if(w.wave%2===1)beginStage((w.wave-1)/2);startWave()}
+  if(!w.rest){w.wave++;startWave()}
   return;
  }
  const s=STAGES[w.stage];
  if(w.bossDown&&!distToNext()&&(w.wave%2||w.progress>=s.goal||s.type==='boss')){
-  if(w.wave===20){finish(true);return}
+  if(w.wave===20){
+   if(!w.exit){
+    w.exit={...freeSpot(100),r:124,hold:0};
+    w.safe=null;w.event=-1;w.hazards=[];
+    addChat('','Đến điểm di tản màu xanh và giữ 5 giây để chiến thắng!',true);
+   }
+   const inside=living().some(q=>dist(q,w.exit)<w.exit.r);
+   w.exit.hold=Math.max(0,w.exit.hold+(inside?dt:-dt*.5));
+   if(w.exit.hold>=5)finish(true);
+   return;
+  }
+  // Open the workshop on the map where the next wave will be played.
+  if(w.wave%2===0){
+   w.props=[];w.builds=[];w.marks=[];w.pings=[];
+   beginStage(w.wave/2);
+  }
   w.safe=null;w.rest=10;w.event=-1;w.zombies=[];w.bullets=[];w.acid=[];w.hazards=[];
   for(const p of team()){p.scrap+=w.wave%5?20:100;heal(p,20)}
   if(w.wave%5===0)addTeamXp(w.xpToNext);
@@ -56,6 +72,9 @@ function waveTick(dt){
 function place(p,kind,pos,life=9999){
  if(world.builds.length>=65)return;
  world.builds.push({x:pos.x,y:pos.y,kind,owner:p.id,life,hp:(kind===3?250:75)*(1+.5*(p.mods.repair||0)),next:0});
+}
+function costOf(p,i){
+ return Math.ceil(prices[i]*Math.max(.4,1-.2*(p.mods.builder||0))*(world.event===6?.6:1));
 }
 function action(id,key,arg){
  const w=world,p=w?.players?.[id];if(!p||!w.started||w.over)return;
@@ -100,7 +119,7 @@ function action(id,key,arg){
   if(o?.kind==='generator'&&!o.used){o.used=true;p.scrap+=45;p.ready=t;mark(p,'+45')}
  }
  if(key==='build'&&Number.isInteger(arg)&&prices[arg]&&(w.rest||w.event===6)){
-  const cost=Math.ceil(prices[arg]*Math.max(.4,1-.2*(p.mods.builder||0))*(w.event===6?.6:1));
+  const cost=costOf(p,arg);
   const a={x:p.x+58*Math.cos(p.aim),y:p.y+58*Math.sin(p.aim)};
   if(p.scrap>=cost&&w.builds.length<65&&!hitsObstacle(a.x,a.y,22)&&!w.builds.some(b=>dist(b,a)<35)&&!w.props.some(o=>o.hp>0&&dist(o,a)<o.r+22)&&a.x>24&&a.y>24&&a.x<WORLD_W-24&&a.y<WORLD_H-24){
    place(p,arg,a);p.scrap-=cost;mark(p,'−'+cost);

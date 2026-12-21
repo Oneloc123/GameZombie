@@ -65,6 +65,13 @@ function fieldInfo(p){
  $('saveAlly').classList.toggle('active',helpHeld||keys.has('e'));
  if($('kitPanel').hidden)return;
  const gun=weaponData[p.weapon];
+ const buttons=$('plans').querySelectorAll('button');
+ structures.forEach((name,i)=>{
+  if(!buttons[i])return;
+  const cost=costOf(p,i);
+  buttons[i].textContent=name+' · '+cost;
+  buttons[i].disabled=!(w.rest||w.event===6)||p.scrap<cost;
+ });
  $('gear').textContent=jobs[p.job]+' / '+(evolution(p)?gun.evo:gun.name+' '+p.weaponLevel+'/5')+' · '+p.scrap+' ⚙';
  $('hint').textContent=(w.rest?'Đặt phía trước khi nghỉ':w.event===6?'Thương nhân · giảm 40% xây dựng':'Chờ hết đợt để mua và xây')+' · '+cores.filter(o=>p.mods[o.id]).map(c=>c.title).join(' · ');
 }
@@ -152,15 +159,52 @@ function drawField(cam,line){
   if(a.ex!=null)ray(a,a.ex,a.ey,a.color);
   if(a.label)label(a,a.label,a.color,-22-(a.duration-a.until+t)*42);
  }
+ ctx.globalAlpha=1;
+ if(w.rest||w.event===6){
+  const at={x:p.x+58*Math.cos(p.aim),y:p.y+58*Math.sin(p.aim)};
+  circle(at,20,'#a9ffb4',true);
+ }
+ if(w.exit){
+  circle(w.exit,w.exit.r,'#53ffca',true);
+  circle(w.exit,w.exit.r-8,'#ffffff',false,Math.min(6.28,w.exit.hold*1.256));
+  label(w.exit,'DI TẢN','#ffffff');
+ }
  if(record.kills>=50)label(p,'♛','#ffe457',-55);
  ctx.restore();
  for(const q of Object.values(w.players))if(q.id!==myId&&q.alive)arrow(q,cam,q.color);
  for(const a of w.pings)arrow(a,cam,a.item?'#7efaff':'#ff675c');
  if([2,3,4,7].includes(w.event))arrow(w.site,cam,'#99ffcd');
  if(w.safe)arrow(w.safe,cam,'#99ffcd');
- line(w.rest?'XƯỞNG MỞ · '+Math.ceil(w.rest)+'s · B':('Đợt '+w.wave+'/20 · Còn '+distToNext()+'  '+(events[w.event]||'')),188,'#f9db98');
+ radar(w,p,cam);
+ if(w.exit)arrow(w.exit,cam,'#53ffca');
+ line(w.exit?'DI TẢN · Giữ vòng xanh '+Math.min(5,w.exit.hold).toFixed(1)+' / 5s':w.rest?'XƯỞNG MỞ · '+Math.ceil(w.rest)+'s · B':('Đợt '+w.wave+'/20 · Còn '+distToNext()+'  '+(events[w.event]||'')),188,'#f9db98');
  if(boss)line(bosses[w.wave/5-1]+'  /  P'+boss.phase+' · '+Math.ceil(boss.hp)+' HP',163,'#fff');
  if(t-p.lastKill<2&&p.streak>=2)line((p.streak>=10?'MASSACRE':p.streak>=5?'RAMPAGE':'COMBO')+' ×'+p.streak,221,'#ffca68');
  if(!p.alive)line(p.bleed?'Bò tới đồng đội · '+Math.ceil(p.bleed)+'s':'Chờ bản đồ kế tiếp',H/2,'#ffb7a5');
  ctx.restore();
+}
+
+function radar(w,p,cam){
+ const width=Math.min(206,W*.165),s=width/WORLD_W,height=WORLD_H*s;
+ ctx.save();ctx.translate(W-width-18,Math.max(94,H*.135));
+ ctx.fillStyle='#081414df';ctx.fillRect(-4,-4,width+8,height+8);
+ ctx.strokeStyle='#789589';ctx.lineWidth=1.5;ctx.strokeRect(-4,-4,width+8,height+8);
+ ctx.beginPath();ctx.rect(0,0,width,height);ctx.clip();
+ ctx.fillStyle='#465958';
+ for(const o of obstacles)ctx.fillRect(o.x*s,o.y*s,o.w*s,o.h*s);
+ ctx.strokeStyle='#e7fff451';ctx.strokeRect(cam.x*s,cam.y*s,W*s,H*s);
+ function dot(a,c,r){
+  ctx.beginPath();ctx.arc(a.x*s,a.y*s,r,0,2*Math.PI);ctx.fillStyle=c;ctx.fill();
+ }
+ for(const a of w.items)dot(a,'#8cdcff',2.5);
+ for(const b of w.builds)if(Number.isInteger(b.kind))dot(b,'#e9ae58',2);
+ for(const z of w.zombies){
+  if(z.type==='boss')dot(z,'#ff4564',5);
+  else if(![1,9].includes(w.event)&&dist(p,z)<500&&z.type!=='stalker'&&(z.type!=='mimic'||z.awake))dot(z,'#fc765e',2);
+ }
+ for(const a of [w.zone,w.exit,w.safe])if(a)dot(a,'#68ffe3',5);
+ if([2,3,4,7].includes(w.event))dot(w.site,w.event===7?'#ff6757':'#fff175',4);
+ for(const a of w.pings)dot(a,a.item?'#5dfdff':'#ffa039',4);
+ for(const q of Object.values(w.players))dot(q,q.alive?q.color:'#ff4351',4);
+ dot(p,'#fff',2);ctx.restore();
 }
