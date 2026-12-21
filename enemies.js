@@ -75,7 +75,7 @@ function updateEnemies(dt){
    continue;
   }
   if(k==='medic'&&z.skill<=0){for(const q of w.zombies)if(dist(z,q)<155)q.hp=Math.min(q.maxHp,q.hp+1);mark(z,'+','#8effbc',155);z.skill=3}
-  if(k==='screamer'&&z.skill<=0){spawnZombie();spawnZombie();z.skill=7;mark(z,'!!!')}
+  if(k==='screamer'&&z.skill<=0&&distToNext()>0){spawnZombie();spawnZombie();z.skill=7;mark(z,'!!!')}
   if(k==='burrower'&&z.skill<=0){z.buried=t+.85;z.dest={x:target.x,y:target.y};danger(target,55,.85,13);z.skill=6}
   if(z.buried>t)continue;
   if(z.dest){if(!hitsObstacle(z.dest.x,z.dest.y,z.r))Object.assign(z,z.dest);z.dest=null}

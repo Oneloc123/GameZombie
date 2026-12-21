@@ -10,15 +10,23 @@ function initRun(){
  for(const s of STAGES){
   if(s.type==='kill')s.goal=22;
   if(s.type==='collect')s.goal=6;
-  if(s.type==='hold')s.goal=22;
+
  }
  beginStage(0);startWave();
+}
+function atStation(p){
+ return !!world.zone&&dist(p,world.zone)<=world.zone.r;
+}
+// Start each rain event with a dry window for reaching cover.
+function rainPhase(w){
+ const age=Math.max(0,w.elapsed-(w.site?.since??w.elapsed))%25;
+ return {wet:age>=10,left:Math.ceil((age<10?10:25)-age)};
 }
 function startWave(){
  const w=world,n=w.wave;
  w.nextWaveAt=w.kills+10+n+3*(team().length-1);
  w.safe=null;w.bossDown=n%5!==0;w.rest=0;w.event=n===1?-1:Math.floor(Math.random()*10);
- w.site={...freeSpot(65),r:w.event===2?152:110};
+ w.site={...(w.event===2&&w.zone?w.zone:freeSpot(65)),since:w.elapsed,r:w.event===2?(w.zone?.r||152):110};
  if(n%2===1){
   if(n>1)for(let i=0;i<6;i++)spawnZombie();
   w.props=[];w.hazards=[];w.pings=[];
@@ -63,6 +71,7 @@ function waveTick(dt){
   if(w.wave%5===0)addTeamXp(w.xpToNext);
   return;
  }
+ if(!distToNext()&&w.bossDown&&s.type!=='kill')return;
  w.spawnTimer-=dt;
  if(w.spawnTimer<=0){
   if(w.zombies.length<Math.min(55,13+w.wave*2+team().length*2))spawnZombie();
@@ -160,7 +169,7 @@ function fieldTick(dt){
  const tick=Math.floor(t*4);if(tick===w.clock)return;w.clock=tick;
  for(const p of ps){
   const m=p.mods;
-  if(w.event===2&&dist(p,w.site)>152&&tick%4===0)hurtPlayer(p,5);
+  if(w.event===2&&tick%4===0&&rainPhase(w).wet&&!atStation(p)&&dist(p,w.site)>w.site.r)hurtPlayer(p,5);
   if(w.event===7&&dist(p,w.site)<110)hurtPlayer(p,8);
   if([3,4].includes(w.event)&&dist(p,w.site)<45){
    for(const q of ps){q.scrap+=65;heal(q,30);q.rolls++}
