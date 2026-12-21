@@ -68,13 +68,13 @@ const BASE=obstacles.map(o=>({...o}));
 const STAGES=[
  {name:'Khu phố bỏ hoang',ground:'#202c27',road:'#2c3933',wall:'#35433d',goal:125,type:'kill',map:0,text:'Tiêu diệt zombie',types:['walker','walker','walker','runner']},
  {name:'Bệnh viện nhiễm dịch',ground:'#222a35',road:'#313c49',wall:'#465466',goal:20,type:'collect',map:1,text:'Thu thập mẫu kháng virus',types:['walker','runner','spitter']},
- {name:'Nhà máy hoá chất',ground:'#31271f',road:'#423428',wall:'#5a4535',goal:45,type:'hold',map:2,text:'Giữ trạm phát sóng (giây)',types:['walker','runner','spitter','tank','boomer']},
+ {name:'Nhà máy hoá chất',ground:'#31271f',road:'#423428',wall:'#5a4535',goal:10,type:'hold',map:2,text:'Giữ trạm phát sóng (giây)',types:['walker','runner','spitter','tank','boomer']},
  {name:'Ga tàu điện ngầm',ground:'#1d1f22',road:'#34363b',wall:'#4a4d55',goal:150,type:'kill',map:4,text:'Tiêu diệt zombie',types:['walker','runner','runner','spitter']},
  {name:'Trường học bỏ hoang',ground:'#2a2a1f',road:'#3b3a2a',wall:'#59563a',goal:24,type:'collect',map:2,text:'Thu thập thiết bị',types:['walker','runner','boomer']},
- {name:'Bến cảng',ground:'#17282f',road:'#22404a',wall:'#35606b',goal:200,type:'hold',map:1,text:'Giữ vị trí (giây)',types:['walker','spitter','tank']},
+ {name:'Bến cảng',ground:'#17282f',road:'#22404a',wall:'#35606b',goal:10,type:'hold',map:1,text:'Giữ vị trí (giây)',types:['walker','spitter','tank']},
  {name:'Rừng nhiễm độc',ground:'#17301d',road:'#2a3f24',wall:'#3f5c31',goal:175,type:'kill',map:3,text:'Tiêu diệt zombie',types:['runner','spitter','boomer']},
  {name:'Căn cứ quân sự',ground:'#2b2d22',road:'#404332',wall:'#666a4a',goal:28,type:'collect',map:4,text:'Thu thập thiết bị',types:['walker','tank','boomer','spitter']},
- {name:'Phòng thí nghiệm ngầm',ground:'#1f1b30',road:'#302a48',wall:'#4c4270',goal:240,type:'hold',map:0,text:'Giữ vị trí (giây)',types:['runner','spitter','tank','boomer']},
+ {name:'Phòng thí nghiệm ngầm',ground:'#1f1b30',road:'#302a48',wall:'#4c4270',goal:10,type:'hold',map:0,text:'Giữ vị trí (giây)',types:['runner','spitter','tank','boomer']},
  {name:'Sào huyệt Chúa tể',type:'boss',map:3,ground:'#2b1c22',road:'#3a252d',wall:'#54333f',goal:1,text:'Hạ Patient Zero ở đợt 20',types:['walker','runner','boomer']}];
 const TYPES={walker:{hp:1,r:18,sp:1,dmg:14,col:'#54794a'},runner:{hp:.7,r:13,sp:1.9,dmg:9,col:'#c9b53c'},tank:{hp:5,r:30,sp:.65,dmg:28,col:'#7a4d96'},spitter:{hp:1.3,r:17,sp:.8,dmg:10,col:'#2fa89a'},boomer:{hp:1.2,r:21,sp:1.15,dmg:32,col:'#e0702f'},boss:{hp:1,r:62,sp:1,dmg:35,col:'#8e2435'}};
 let mapId=0;
@@ -83,7 +83,7 @@ function freeSpot(r){for(let i=0;i<300;i++){const x=100+Math.random()*(WORLD_W-2
 function beginStage(n){const w=world;w.stage=n;setMap(n);w.zombies=[];w.bullets=[];w.acid=[];w.flareEffects=[];w.progress=0;w.items=[];w.zone=null;const S=STAGES[n];
  Object.values(w.players).forEach((p,i)=>{Object.assign(p,safePlayerSpawn(i));p.alive=true;p.hp=p.maxHp;p.revive=0;p.bleed=0;p.invuln=2.5});
  if(S.type==='collect')for(let i=0;i<S.goal;i++)w.items.push({id:w.nextEntity++,...freeSpot(30)});
- if(S.type==='hold')w.zone={...freeSpot(70),r:150};
+ if(S.type==='hold')w.zone={...freeSpot(110),r:185};
  if(n===0)for(let i=0;i<6;i++)spawnZombie();
  addChat('',`Màn ${n+1}: ${STAGES[n].name}. Nhiệm vụ: ${STAGES[n].text}.`,true)}
 
@@ -107,7 +107,10 @@ function autoTarget(p,wp){const range=p.weapon==='knife'?wp.range:Math.min(540,w
 
 function updateMission(dt){const w=world,alive=Object.values(w.players).filter(p=>p.alive);
  if(STAGES[w.stage].type==='collect')w.items=w.items.filter(it=>{if(alive.some(p=>Math.hypot(p.x-it.x,p.y-it.y)<40)){w.progress++;return false}return true});
- if(w.zone&&alive.some(p=>Math.hypot(p.x-w.zone.x,p.y-w.zone.y)<w.zone.r))w.progress+=dt;
+ if(w.zone&&alive.some(atStation)){
+  const goal=STAGES[w.stage].goal;
+  w.progress=goal-w.progress<=dt+1e-8?goal:w.progress+dt;
+ }
 }
 function arrow(t,cam,col){const x=t.x-cam.x,y=t.y-cam.y;if(x>0&&y>0&&x<W&&y<H)return;const a=Math.atan2(y-H/2,x-W/2);ctx.save();ctx.translate(Math.max(40,Math.min(W-40,x)),Math.max(150,Math.min(H-150,y)));ctx.rotate(a);ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(22,0);ctx.lineTo(-12,-14);ctx.lineTo(-12,14);ctx.fill();ctx.restore()}
 function drawExtras(cam){const w=world,circle=(x,y,r,col,fill)=>{ctx.beginPath();ctx.arc(x,y,r,0,6.283);if(fill){ctx.fillStyle=col;ctx.fill()}else{ctx.strokeStyle=col;ctx.lineWidth=4;ctx.stroke()}};

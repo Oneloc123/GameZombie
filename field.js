@@ -126,7 +126,12 @@ function drawField(cam,line){
   g.addColorStop(0,'#08121500');g.addColorStop(1,'#02070af5');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
  }
  ctx.save();ctx.translate(-cam.x,-cam.y);
- if([2,3,4,7].includes(w.event)){
+ if(w.zone){
+  const goal=STAGES[w.stage].goal;
+  circle(w.zone,w.zone.r-7,'#aaff88',false,6.28*w.progress/goal);
+  label(w.zone,w.progress>=goal?'✓ GIỮ TRẠM XONG':'TRẠM · TRÚ MƯA · −50% SÁT THƯƠNG','#afffb3',-w.zone.r+30);
+ }
+ if([2,3,4,7].includes(w.event)&&!(w.event===2&&w.zone)){
   circle(w.site,w.site.r,w.event===7?'#ff655c':'#9dffcc',true);
   label(w.site,events[w.event].split(' ·')[0],'#fff');
  }
@@ -177,7 +182,11 @@ function drawField(cam,line){
  if(w.safe)arrow(w.safe,cam,'#99ffcd');
  radar(w,p,cam);
  if(w.exit)arrow(w.exit,cam,'#53ffca');
- line(w.exit?'DI TẢN · Giữ vòng xanh '+Math.min(5,w.exit.hold).toFixed(1)+' / 5s':w.rest?'XƯỞNG MỞ · '+Math.ceil(w.rest)+'s · B':('Đợt '+w.wave+'/20 · Còn '+distToNext()+'  '+(events[w.event]||'')),188,'#f9db98');
+ const phase=rainPhase(w);
+ const weather=w.event===2?(phase.wet?'Mưa axit · ':'Tạnh mưa · ')+phase.left+'s':events[w.event]||'';
+ if(w.zone&&!w.rest&&w.progress<STAGES[w.stage].goal)
+  line((living().some(atStation)?'Đang giữ':'Vào vòng xanh · Đã lưu')+' '+w.progress.toFixed(1)+' / 10s',boss?245:162,'#bfffca');
+ line(w.exit?'DI TẢN · Giữ vòng xanh '+Math.min(5,w.exit.hold).toFixed(1)+' / 5s':w.rest?'XƯỞNG MỞ · '+Math.ceil(w.rest)+'s · B':('Đợt '+w.wave+'/20 · Còn '+distToNext()+' quái · '+weather),188,'#f9db98');
  if(boss)line(bosses[w.wave/5-1]+'  /  P'+boss.phase+' · '+Math.ceil(boss.hp)+' HP',163,'#fff');
  if(t-p.lastKill<2&&p.streak>=2)line((p.streak>=10?'MASSACRE':p.streak>=5?'RAMPAGE':'COMBO')+' ×'+p.streak,221,'#ffca68');
  if(!p.alive)line(p.bleed?'Bò tới đồng đội · '+Math.ceil(p.bleed)+'s':'Chờ bản đồ kế tiếp',H/2,'#ffb7a5');

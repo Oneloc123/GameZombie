@@ -10,7 +10,7 @@ function mark(a,label,color='#ffdf84',r=0,duration=.48,end=null){
 function hurtPlayer(p,raw){
  if(!p.alive||p.invuln>0||world.over)return;
  const m=p.mods;
- p.hp=Math.max(0,p.hp-Math.max(3,raw-p.armor)*(p.shieldTime>0?.25:1));
+ p.hp=Math.max(0,p.hp-Math.max(3,raw-p.armor)*(p.shieldTime>0?.25:1)*(atStation(p)?.5:1));
  p.invuln=m.ward?.65:.22;
  if(m.immortal&&!p.usedShield&&p.hp<p.maxHp*.2){p.shieldTime=4;p.usedShield=true}
  if(m.thorns)area(p,p,88,3);
