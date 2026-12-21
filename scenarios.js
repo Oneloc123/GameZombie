@@ -1,0 +1,73 @@
+startSolo();frame(performance.now());
+assert.equal(cores.length,60);assert.equal(new Set(cores.map(c=>c.id)).size,60);
+assert.equal(Object.keys(weaponData).length,12);
+let hero=world.players[myId];
+for(const k of Object.keys(weaponData)){
+ startWorld();hero=world.players[myId];hero.weapon=k;hero.invuln=200;
+ for(const c of cores)applyUpgrade(hero,c);
+ hero.weaponLevel=5;assert.ok(evolution(hero));
+ for(let i=0;i<90;i++){
+  if(world.paused)processUpgradeChoice(myId,world.levelUp.offers[myId][0].id,world.teamLevel);
+  inputs[myId]={manual:true,angle:0,dash:i===5,vx:0,vy:0};
+  simulate(.025);
+  if(i%10===0){drawWorld();fxStep(.025)}
+ }
+ assert.ok(hero.shots>0&&Number.isFinite(hero.x));assert.ok(JSON.stringify(networkWorld()).length>0);
+}
+console.log('12 weapons, 60 cores');
+for(const dt of [.033,1/60,1/120]){
+ startWorld();Object.assign(hero,{x:1120,y:970,aim:0});world.props=[];
+ inputs[myId]={dash:true,vx:0,vy:0};
+ for(let i=0;i<Math.ceil(.16/dt);i++)stepPlayer(hero,dt);
+ assert.ok(Math.abs(hero.x-1252)<1e-5,hero.x);assert.equal(hero.charges,0);
+}
+console.log('dash timing');
+startWorld();role='host';const other=makePlayer('test','Nam',1);world.players.test=other;prepare(other,[1,'tesla']);
+Object.assign(other,{x:hero.x,y:hero.y,invuln:0});hurtPlayer(other,200);
+inputs[myId]={help:true};for(let i=0;i<31;i++)updateRevive(.1);
+assert.ok(other.alive&&hero.rescues===1);
+addTeamXp(100);assert.ok(world.paused);
+const old=JSON.stringify(world.levelUp.offers.test);
+action(myId,'roll',{level:world.teamLevel,item:'level'});
+assert.equal(old,JSON.stringify(world.levelUp.offers.test));assert.equal(hero.rolls,2);
+for(const p of team())processUpgradeChoice(p.id,world.levelUp.offers[p.id][0].id,world.teamLevel);
+assert.ok(!world.paused);
+console.log('host: revive and independent draft');
+for(let n=1;n<=20;n++){
+ assert.equal(world.wave,n);assert.equal(world.stage,Math.floor((n-1)/2));
+ if(!(n%5)){
+  const b=world.zombies.find(q=>q.type==='boss');assert.ok(b);
+  for(const f of [1,.55,.25]){b.hp=b.maxHp*f;bossMove(b,hero)}
+  assert.equal(b.phase,3);killZombie(b,myId);
+ }
+ for(const p of team())p.invuln=300;
+ for(let j=0;j<10;j++){world.event=j;fieldTick(.02);drawWorld();fxStep(.02)}
+ world.kills=world.nextWaveAt;world.progress=STAGES[world.stage].goal;
+ waveTick(.02);
+ if(n<20){
+  assert.ok(world.rest);world.paused=false;world.levelUp=null;world.teamXp=0;
+  hero.scrap=500;world.builds=[];hero.x=100;hero.y=100;hero.aim=0;
+  action(myId,'build',n%8);assert.equal(world.builds.length,1,"wave "+n+" blocked "+hitsObstacle(158,100,22));
+  waveTick(11);
+ }
+}
+assert.ok(world.over&&world.won);console.log('20 waves · 4 boss phases · events · building · victory');
+startWorld();
+hero.x=202;hero.y=292;hero.aim=0;hero.scrap=999;world.rest=3;
+action(myId,'build',0);
+assert.equal(world.builds.length,0);assert.equal(hero.scrap,999);
+world.rest=0;
+for(let j=0;j<6;j++){
+ hero.job=j;hero.ready=0;
+ action(myId,'cast');assert.ok(hero.ready>0);
+}
+for(const k of specials)spawnEnemy(k,{x:1060,y:920});
+for(let tick=0;tick<200;tick++){
+ hero.invuln=other.invuln=5;
+ updateEnemies(.03);world.elapsed+=.03;fieldTick(.03);
+}
+assert.ok(world.zombies.every(z=>Number.isFinite(z.x+z.y)));
+const snapshot=JSON.parse(JSON.stringify(networkWorld()));
+role='client';myId='test';handleClientData({type:'state',seq:500,world:snapshot});
+drawWorld();fxStep(.015);assert.equal(world.players.test.id,'test');
+console.log('wall rejection · jobs · special enemies · client snapshot');
