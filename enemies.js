@@ -8,7 +8,7 @@ function installTypes(){
 function spawnEnemy(type,pos,scale=1){
  if(world.zombies.length>=80&&type!=='boss')return;
  const k=TYPES[type],boss=type==='boss',n=world.wave;
- const hp=(boss?75+n*10:k.hp*(2+n*.32))*scale*(1+(team().length-1)*(boss?.65:.14));
+ const hp=(boss?75+n*10:k.hp*(2+n*.32))*scale*([.8,1,1.25][world.mode]||1)*(1+(team().length-1)*(boss?.65:.14));
  world.zombies.push({id:world.nextEntity++,type,...pos,hp,maxHp:hp,r:k.r,speed:boss?62:(60+Math.min(45,n*3))*k.sp,attack:0,stun:0,skill:2,face:0,turn:0,phase:1});
 }
 function spawnZombie(){
@@ -62,7 +62,7 @@ function updateEnemies(dt){
    const b=w.zombies.find(q=>q.type==='boss');if(b)b.hp=Math.min(b.maxHp,b.hp+dt*3);
    continue;
   }
-  const score=p=>dist(p,z)-(p.taunt>t?5000:w.event===9&&t-p.lastShot<.6?400:0);
+  const score=p=>dist(p,z)-(p.taunt>t?5000:w.event===9&&t>=w.warning&&t-p.lastShot<.6?400:0);
   const p=ps.filter(q=>q.hidden<=t&&q.alive).sort((a,b)=>score(a)-score(b))[0];
   const target=w.builds.find(b=>b.kind==='decoy'&&dist(z,b)<320)||p;
   if(!target)continue;
@@ -94,7 +94,7 @@ function updateEnemies(dt){
    }
   }else{
    const slow=z.ice>t||w.flareEffects.some(e=>dist(z,e)<e.radius)||ps.some(q=>q.mods.time&&dist(q,z)<200);
-   const v=z.speed*(slow?.42:1)*(rushing?5:1)*(w.event===0?1.4:1)*dt;
+   const v=z.speed*(slow?.42:1)*(rushing?5:1)*(w.event===0&&t>=w.warning?1.4:1)*dt;
    const x=z.x,y=z.y;
    moveEntity(z,Math.cos(dir)*v,Math.sin(dir)*v,z.r);
    if(!rushing&&Math.hypot(x-z.x,y-z.y)<v*.2){

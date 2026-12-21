@@ -1,0 +1,52 @@
+:root{--green:#b8f34a;--amber:#ffb547;--panel:#182228;--bg:#0b0f12;--size:54px;--lift:15px;--inset:14px}
+body{background:radial-gradient(ellipse at 52% 27%,#263a40,#0b0f12 74%);color:#ecf2f3}
+body:not(.in-match) .app{width:min(1500px,100%);margin:auto;grid-template-columns:minmax(300px,1fr) minmax(390px,1.42fr) minmax(280px,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:15px;padding:20px}
+body:not(.in-match) .intro{grid-column:2;grid-row:2;display:flex;flex-direction:column;justify-content:center;align-items:stretch;text-align:center;overflow:auto;padding:18px 0;background:linear-gradient(155deg,#27373c,#11191c);border:1px solid #425556;border-radius:20px}
+.intro canvas{width:100%;height:auto;display:block;margin:18px 0;mask-image:linear-gradient(transparent,#000 12%,#000 95%,transparent)}
+body:not(.in-match) .intro h2{font-size:clamp(24px,2.5vw,44px);letter-spacing:-1px;line-height:1.12}
+.intro p{margin:auto;padding:0 18px;color:#aac1c4;font-size:13px}
+body:not(.in-match) .setup-grid>.panel{background:#141e23ee;border:1px solid #34454c;border-radius:19px}
+body:not(.in-match) .side-stack{display:none}
+body.comms:not(.in-match) .side-stack{display:flex;position:fixed;right:20px;top:88px;bottom:10px;width:min(350px,93vw);z-index:45;background:#0b0f12;box-shadow:0 18px 40px #000a}
+#crewToggle{margin-left:auto}
+#mode{width:100%;margin:8px 0;background:#111c22;color:#fff}
+#ready{width:100%}
+#ready[hidden],#preferences[hidden]{display:none}
+#prefs{position:fixed;right:12px;bottom:10px;z-index:33}
+#preferences{position:fixed;bottom:60px;right:14px;width:min(310px,94vw);max-height:75dvh;overflow:auto;background:#111e24fa;border:1px solid #4a666a;padding:18px;border-radius:14px;z-index:55}
+#preferences label{display:flex;justify-content:space-between;gap:10px;margin-top:16px;font:600 13px system-ui}
+#preferences select{color:white;background:#21343c}
+#closePrefs{float:right}
+.in-match #prefs{bottom:6px;right:auto;left:8px;padding:7px}
+.in-match .game-topline{display:none}
+.in-match #fieldUI{top:auto;bottom:54px;left:auto;right:var(--inset)}
+.in-match #kitPanel{top:auto;left:auto;bottom:calc(var(--size) + 6px);right:0;text-align:left}
+.in-match #cast,.in-match #mobileDashBtn{background:radial-gradient(closest-side,#132328 85%,transparent 87%),conic-gradient(#b8f34a var(--fill,360deg),#35434b 0);width:calc(var(--size) + 15px);height:calc(var(--size) + 15px);border-radius:50%;padding:5px;white-space:normal;font-size:11px;color:white}
+.in-match #fieldUI{align-items:center}
+.in-match #saveAlly,.in-match #shop{height:39px}
+.sigil{display:grid;place-items:center;font-size:32px;background:#09151d;border:1px solid currentColor;border-radius:15px;width:50px;height:50px}
+.level-option{animation:rise .28s ease-out both;gap:9px}
+.level-option:nth-child(2){animation-delay:.07s}.level-option:nth-child(3){animation-delay:.14s}
+.level-option.rareDrop{box-shadow:inset 0 0 40px #ffb54738,0 0 18px #ffac3533}
+.level-option small:last-child{color:#b8f34a;margin-top:auto}
+@keyframes rise{from{transform:translateY(13px);opacity:0}to{transform:none;opacity:1}}
+@keyframes glow{50%{box-shadow:0 0 25px #c5ff69}}
+.charged{animation:glow .42s ease}
+@media(max-width:1080px),(max-height:600px){
+ body:not(.in-match) .app{display:flex;flex-direction:column;overflow:auto;gap:10px;padding:10px}
+ body:not(.in-match) .app>*:not(.setup-grid,.main-grid),body:not(.in-match) .setup-grid>.panel{flex:none;overflow:visible}
+ body:not(.in-match) .intro{display:flex;flex-direction:row;align-items:center;gap:10px;padding:10px}
+ .intro canvas{width:48%;margin:0}.intro p{display:none}
+ .topbar{flex-wrap:wrap;gap:5px}.intro>div{flex:1}
+ .in-match .hud-corner .btn{font-size:10px;padding:5px;min-height:25px}
+}
+@media(pointer:coarse),(max-width:950px){
+ .in-match .touch-controls{display:flex;padding:0;bottom:calc(var(--lift) + env(safe-area-inset-bottom));right:var(--inset);left:auto;width:auto}
+ .in-match .quick{gap:5px;align-items:center}
+ .in-match .quick .dash-btn{width:var(--size);height:var(--size);font-size:13px;padding:0;border-radius:50%}
+ .in-match #fieldUI{bottom:calc(var(--lift) + var(--size) + 24px + env(safe-area-inset-bottom))}
+ .in-match #kitPanel{max-height:calc(100dvh - 2 * var(--size) - var(--lift) - 76px)}
+ .in-match .hud-corner{max-width:27%;flex-wrap:wrap;justify-content:flex-end;gap:3px}
+ .in-match #cast{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){.level-option,.charged{animation:none}}

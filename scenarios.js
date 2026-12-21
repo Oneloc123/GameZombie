@@ -74,7 +74,7 @@ const snapshot=JSON.parse(JSON.stringify(networkWorld()));
 role='client';myId='test';handleClientData({type:'state',seq:500,world:snapshot});
 drawWorld();fxStep(.015);assert.equal(world.players.test.id,'test');
 console.log('wall rejection · jobs · special enemies · client snapshot');
-role="solo";myId=hero.id;startWorld();hero=world.players[myId];beginStage(2);
+role="solo";myId=hero.id;startWorld();world.mode=1;hero=world.players[myId];beginStage(2);
 Object.assign(world,{event:2,site:{x:100,y:100,r:152,since:0},elapsed:12,wave:6,bossDown:true});
 Object.assign(hero,{x:world.zone.x,y:world.zone.y,invuln:0});
 for(const q of team())if(q!==hero)q.alive=false;
@@ -90,3 +90,22 @@ hero.invuln=0;world.elapsed=26;fieldTick(.01);assert.equal(hero.hp,85);
 hero.x=1100;hero.y=970;for(let i=0;i<180;i++)updateMission(1/30);
 assert.equal(world.progress,10);waveTick(.01);assert.ok(world.rest);
 console.log('station · 4 + 6 seconds · protection · wave cleared');
+startWorld();hero=world.players[myId];
+for(const job of [0,1,2,3,4,5]){
+ hero.job=job;
+ for(const weapon of Object.keys(weaponData)){
+  hero.weapon=weapon;soldier(ctx,hero,1,.1,true);
+ }
+}
+let track=[];
+for(const mode of [0,1,2]){
+ world.mode=mode;world.zombies=[];spawnEnemy('walker',{x:110,y:110});
+ track.push(world.zombies[0].hp);
+}
+assert.ok(track[0]<track[1]&&track[1]<track[2]);
+world.elapsed=3;hero.mods.perfect=1;hero.invuln=0;
+danger(hero,120,.07,18);
+inputs[myId]={dash:true,vx:1,vy:0};stepPlayer(hero,.02);
+assert.equal(hero.perfectAt,3);assert.equal(hero.charges,1);
+for(const mode of [0,1,2]){detail=mode;drawWorld();fxStep(.02)}
+console.log('V3 · 72 previews · difficulty · perfect dodge · graphics');
