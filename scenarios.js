@@ -48,9 +48,12 @@ for(let n=1;n<=20;n++){
   assert.ok(world.rest);world.paused=false;world.levelUp=null;world.teamXp=0;
   hero.scrap=500;world.builds=[];hero.x=100;hero.y=100;hero.aim=0;
   action(myId,'build',n%8);assert.equal(world.builds.length,1,"wave "+n+" blocked "+hitsObstacle(158,100,22));
-  waveTick(11);
+  waveTick(11);assert.equal(world.builds.length,1);
  }
 }
+assert.ok(world.exit&&!world.over);
+hero.x=world.exit.x;hero.y=world.exit.y;
+for(let i=0;i<51&&!world.over;i++)waveTick(.1);
 assert.ok(world.over&&world.won);console.log('20 waves · 4 boss phases · events · building · victory');
 startWorld();
 hero.x=202;hero.y=292;hero.aim=0;hero.scrap=999;world.rest=3;
