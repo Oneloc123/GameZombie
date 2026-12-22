@@ -410,7 +410,7 @@ for(let i=(o*7919+tick*17)%5;i<N;i+=5){if(own[i]!==o||!pass(i,o)||ter[i]===0||te
  const x=i%W,y=i/W|0;
  if(t!=='C'&&t!=='F'&&bs.some(b=>b.t!=='F'&&dist(b.x,b.y,x,y)<4))continue;
  if(t==='P'&&![-1,1,-W,W,-2,2,-2*W,2*W].some(d=>ter[i+d]===0))continue;
- if(t==='Q'&&!adj(i,4,5))continue;if(t==='L'&&!adj(i,2,2))continue;if(t==='G'&&(ter[i]!==6||!adj(i,4,5)))continue;
+ if(t==='Q'&&!adj(i,4,5))continue;if(t==='L'&&!adj(i,2,2))continue;if(t==='G')continue;
  if(t==='H'&&!bs.some(b=>b.o===o&&(b.t==='C'||b.t==='T'||b.t==='F')&&dist(b.x,b.y,x,y)<28))continue;
  let frontier=0,enemyEdge=0;for(const d of [-1,1,-W,W]){const j=i+d;if(j>=0&&j<N&&Math.abs(j%W-x)<=1){if(own[j]<0)frontier++;else if(own[j]>=0&&own[j]!==o)enemyEdge++}}
  const nearest=near(o,x,y),capital=bs.find(b=>b.o===o&&b.t==='C'),capDist=capital?dist(x,y,capital.x,capital.y):0;
@@ -418,6 +418,13 @@ for(let i=(o*7919+tick*17)%5;i<N;i+=5){if(own[i]!==o||!pass(i,o)||ter[i]===0||te
  if(t==='L'&&ter[i]===2)score+=2;if(t==='Q'&&adj(i,4,5))score+=2;if(t==='G')score+=frontier*2+enemyEdge*2.5;if(t==='T'&&(ter[i]===1||ter[i]===6))score+=2;
  if(score>bestScore){bestScore=score;best=i}}
 return best}
+function aiBuildGreatWall(o){
+ if(used(o)>=limit(o))return false;const n=nat[o];if(n.gold<20000||n.wood<540||n.stone<760)return false;
+ const border=[];for(let i=(o*7919+tick*17)%13;i<N;i+=13){if(own[i]!==o||!pass(i,o)||ter[i]===0||ter[i]===5)continue;const x=i%W;let frontier=false,threat=0;for(const d of[-1,1,-W,W]){const j=i+d;if(j<0||j>=N||Math.abs(j%W-x)>1)continue;if(own[j]<0&&pass(j,o)){frontier=true;threat+=1}else if(own[j]>=0&&own[j]!==o){frontier=true;threat+=3}}if(frontier)border.push({i,threat})}
+ if(border.length<2)return false;if(border.length>48){const sampled=[];for(let i=0;i<48;i++)sampled.push(border[Math.floor(i*(border.length-1)/47)]);border.length=0;border.push(...sampled)}
+ let best=null,bestScore=-Infinity;for(let i=0;i<border.length;i++)for(let j=i+1;j<border.length;j++){const a=border[i],b=border[j],d=dist(a.i%W,a.i/W|0,b.i%W,b.i/W|0);if(d<8||d>32)continue;const cells=wallCellsBetween(a.i,b.i);if(cells.length<8||cells.length>34)continue;let valid=true;for(const c of cells){if(own[c]!==o||!pass(c,o)||ter[c]===0||ter[c]===5||bs.some(q=>q.o===o&&(q.i===c||(q.t==='F'&&q.cells?.includes(c))||(q.t==='G'&&q.cells?.includes(c))))){valid=false;break}}if(!valid)continue;const score=d+(a.threat+b.threat)*.8+R()*2;if(score>bestScore){bestScore=score;best={a:a.i,b:b.i}}}
+ return best?buildGreatWall(o,best.a,best.b):false;
+}
 function aiChooseBuilding(o){
 const hard=cfg.dif===2,normal=cfg.dif===1,n=nat[o],farms=farmArea(o),farmProduction=farms*.09+bs.filter(b=>b.o===o&&b.t==='T').length*.15+bs.filter(b=>b.o===o&&b.t==='P').length*.08;
 const foodUse=n.foodUse||Math.max(.1,n.pop*.002+militaryNeed(o)*.018),foodMonths=aiFoodMonths(o);
@@ -459,6 +466,7 @@ for(const t of choices){
  if(tried.has(t))continue;
  tried.add(t);
  if(t==='F'){if(aiBuildFarm(o))return true;continue}
+ if(t==='G'){if(aiBuildGreatWall(o))return true;continue}
  if(!B[t]||n.gold<B[t][2])continue;
  const i=aiBuildSite(o,t);
  if(i>=0&&build(o,t,i))return true;
