@@ -63,7 +63,7 @@ const S=2,W=640,H=400,N=W*H,$=i=>document.getElementById(i),R=Math.random;
 const COL=[[30,66,88],[112,128,62],[52,82,44],[186,160,108],[124,108,86],[236,240,244],[158,146,98]],TN=['Biển','Đồng bằng','Rừng','Sa mạc','Núi','Núi tuyết','Thung lũng'];
 const NC=['#e8332f','#2f6ff0','#f2c318','#a23fd1','#ff7a12','#19c4b6','#ff5fa2','#8bc34a','#8d6e63','#00acc1','#7e57c2','#d4e157','#ec407a','#26a69a','#ff7043','#5c6bc0','#9ccc65','#ab47bc','#78909c','#ffa726','#26c6da'],NN=['Bạn','Lam Quốc','Hoàng Quốc','Tử Quốc','Hỏa Quốc','Lục Quốc','Hồng Quốc','Bạch Quốc','Thanh Quốc','Tĩnh Quốc','Vân Quốc','Minh Quốc','Dạ Quốc','Phong Quốc','Hải Quốc','Sơn Quốc','Nguyệt Quốc','Thương Quốc','Vũ Quốc','Thiên Quốc','Long Quốc'];
 const cfg={ai:20,dif:1,gold:800,nb:0,mt:1},DIF=[{iv:60,mul:.7,atk:.07},{iv:30,mul:1,atk:.15},{iv:15,mul:1.5,atk:.35}];
-const B={C:['Thủ đô','♛',1500],K:['Doanh trại','⚔',300],F:['Trồng trọt','🌾',0],T:['Thị trấn','⌂',400],P:['Hải cảng','⚓',500],D:['Pháo đài','♜',700],G:['Quan ải','⛩',650],Q:['Mỏ đá','⛏',250],L:['Khu gỗ','🪓',250],H:['Kho tiếp tế','▤',300],R:['Đường bộ','━',15],V:['Cầu gỗ','╫',55]};
+const B={C:['Thủ đô','♛',1500],K:['Doanh trại','⚔',300],F:['Trồng trọt','🌾',0],T:['Thị trấn','⌂',400],P:['Hải cảng','⚓',500],D:['Pháo đài','♜',700],G:['Trường thành','🧱',18000],Q:['Mỏ đá','⛏',250],L:['Khu gỗ','🪓',250],H:['Kho tiếp tế','▤',300],R:['Đường bộ','━',15],V:['Cầu gỗ','╫',55]};
 const limit=o=>6+Math.floor(Math.max(0,nat[o]?.cells||0)/180),used=o=>bs.filter(b=>b.o==o&&b.t!='C').length,adj=(i,a,b)=>{for(let v=-2;v<=2;v++)for(let u=-2;u<=2;u++){const q=ter[i+v*W+u];if(q==a||q==b)return true}return false};
 let ter=new Uint8Array(N),own,nat,bs,armies,ships,battles=[],sieges=[],nextArmyId=1,nextBattleId=1,nextStructureId=1,nextSiegeId=1,wallDraft=null,mode='play',tool='atk',brush=6,paint=1,paused=false,z=4,ox=0,oy=0,drag,tick=0,sel;
 let localPlayer=0,roadOwner,bridgeOwner,roadCells=[],bridgeCells=[],logMaps=[],logSources=[],logisticsView=false,diplomacy=[],pendingOffers=[],eventLog=[],worldEvents=[],victoryMode='conquest',victoryProgress=0,net={role:null,peer:null,connections:[],hostConn:null,room:'',players:{},lastSent:0},humanPlayers={},recruitPlan={inf:45,spear:20,archer:20,cav:10,siege:0,scout:5},taxSlider=10,lastEconomy={},lastLogisticsTick=0,lastEventTick=0;
@@ -186,7 +186,7 @@ function build(o,t,i,cells){const n=nat[o],x=i%W,y=i/W|0;let a;
 if(t==='R'){if(!own||own[i]!==o||!pass(i,o))return fail(o,'Đường bộ phải nằm trên lãnh thổ có thể đi lại của bạn.');if(roadOwner[i]===o)return fail(o,'Ô này đã có đường.');if(![-1,1,-W,W].some(d=>{const j=i+d;return j>=0&&j<N&&(roadOwner[j]===o||bs.some(b=>b.o===o&&Math.abs(b.i-j)<2))}))return fail(o,'Đường phải nối với một tuyến đường hoặc công trình.');const cost=15+(ter[i]===4?20:0);if(n.gold<cost)return fail(o,'Thiếu vàng để xây đường.');n.gold-=cost;roadOwner[i]=o;roadCells.push(i);return true}
 if(t==='V'){if(ter[i]!==0||bridgeOwner[i]>=0)return fail(o,'Cầu chỉ được xây trên ô biển trống.');const coast=[-1,1,-W,W].some(d=>{const j=i+d;return j>=0&&j<N&&own[j]===o&&ter[j]>0&&ter[j]!==5});if(!coast&&![-1,1,-W,W].some(d=>{const j=i+d;return j>=0&&j<N&&bridgeOwner[j]===o}))return fail(o,'Cầu phải bắt đầu từ bờ biển thuộc quyền kiểm soát hoặc nối cầu hiện có.');let count=0;for(const d of[-1,1,-W,W]){let j=i+d;while(j>=0&&j<N&&bridgeOwner[j]===o&&count<20){count++;j+=d}}if(count>=7)return fail(o,'Một nhịp cầu không được dài quá 8 ô.');if(n.gold<55)return fail(o,'Cần 55 vàng để xây cầu.');n.gold-=55;bridgeOwner[i]=o;bridgeCells.push(i);return true}
 if(t=='D'){a=armies.find(a=>a.o==o&&a.n>=50&&dist(a.x,a.y,x,y)<8);if(!a)return fail(o,'Chỉ quân đoàn xây được pháo đài: cần một đoàn từ 50 quân ở cạnh đó.')}
-if(t==='G'&&(ter[i]!==6||!adj(i,4,5)))return fail(o,'Quan ải chỉ có thể xây trong hẻm núi hẹp sát sườn núi.');
+if(t==='G')return fail(o,'Trường thành phải được vẽ bằng cách nhấn hai điểm đầu-cuối trên bản đồ.');
 if(own[i]!=o||!pass(i,o))return fail(o,'Phải xây trên đất của bạn.');
 if(t!='C'&&t!='F'&&bs.some(b=>b.t!='F'&&dist(b.x,b.y,x,y)<4))return fail(o,'Quá gần công trình khác.');
 if(t=='P'&&![-1,1,-W,W,-2,2,-2*W,2*W].some(d=>ter[i+d]===0))return fail(o,'Hải cảng phải nằm sát biển.');
@@ -197,6 +197,24 @@ if(t=='Q'&&!adj(i,4,5))return fail(o,'Mỏ đá phải nằm sát núi.');
 if(t=='L'&&!adj(i,2,2))return fail(o,'Khu gỗ phải nằm sát rừng.');
 const cost=t=='F'?cells.length*2:t=='C'&&!has(o,'C')?900:B[t][2];if(n.gold<cost)return fail(o,'Thiếu vàng: cần '+cost+', hiện có '+(n.gold|0)+'.');n.gold-=cost;
 let g=0;if(a)a.n-=30;if(t=='C'){const old=bs.find(b=>b.o==o&&b.t=='C');if(old){g=old.g*.85;old.dead=1;bs=bs.filter(b=>b!=old)}n.debuff=0}const built=add(o,t,i,cells);built.g=g;if(t==='D'||t==='G')built.hp=structureMaxHp(built);return true}
+function wallCellsBetween(startI,endI){
+ if(!Number.isInteger(startI)||!Number.isInteger(endI)||startI<0||startI>=N||endI<0||endI>=N)return[];
+ let x0=startI%W,y0=startI/W|0,x1=endI%W,y1=endI/W|0;const dx=Math.abs(x1-x0),sx=x0<x1?1:-1,dy=-Math.abs(y1-y0),sy=y0<y1?1:-1;let err=dx+dy;const cells=[];
+ for(let k=0;k<=Math.max(dx,-dy)+2;k++){if(!inb(x0,y0))return[];cells.push(y0*W+x0);if(x0===x1&&y0===y1)break;const e2=2*err;if(e2>=dy){err+=dy;x0+=sx}if(e2<=dx){err+=dx;y0+=sy}}
+ return cells;
+}
+function buildGreatWall(o,startI,endI){
+ const n=nat[o],cells=wallCellsBetween(startI,endI);
+ if(cells.length<8)return fail(o,'Trường thành cần ít nhất 8 ô chiều dài.');
+ if(cells.length>140)return fail(o,'Một đoạn Trường thành không được dài quá 140 ô.');
+ if(own[startI]!==o||own[endI]!==o)return fail(o,'Hai điểm đầu-cuối phải nằm trên lãnh thổ của bạn.');
+ for(const i of cells){if(own[i]!==o||!pass(i,o)||ter[i]===0||ter[i]===5)return fail(o,'Toàn bộ Trường thành phải nằm trên đất có thể xây của bạn, không thể đi qua biển hoặc núi tuyết.');if(bs.some(b=>b.o===o&&(b.i===i||(b.t==='F'&&b.cells?.includes(i))||(b.t==='G'&&b.cells?.includes(i)))))return fail(o,'Trường thành không thể đi xuyên qua công trình hoặc ruộng hiện có.');}
+ if(used(o)>=limit(o))return fail(o,'Đã đạt giới hạn '+limit(o)+' công trình.');
+ const goldCost=18000+cells.length*250,woodCost=500+cells.length*5,stoneCost=700+cells.length*8;
+ if(n.gold<goldCost||n.wood<woodCost||n.stone<stoneCost)return fail(o,'Đoạn Trường thành dài '+cells.length+' ô cần '+goldCost+' vàng, '+woodCost+' gỗ và '+stoneCost+' đá.');
+ n.gold-=goldCost;n.wood-=woodCost;n.stone-=stoneCost;const mid=cells[cells.length>>1],wall=add(o,'G',mid,cells);wall.wall=true;wall.startI=startI;wall.endI=endI;wall.hp=structureMaxHp(wall);wall.goldCost=goldCost;wall.woodCost=woodCost;wall.stoneCost=stoneCost;
+ logEvent(NN[o]+' xây một đoạn Trường thành dài '+cells.length+' ô.');return true;
+}
 function upgrade(b,o=0){const n=nat[o],raw=b.t=='Q'||b.t=='L',c=200*b.l,w=raw?0:40*b.l,s=raw?0:30*b.l;if(b.l>=5)return fail(o,'Công trình đã đạt cấp tối đa.');
 if(n.gold<c||n.wood<w||n.stone<s)return fail(o,'Chưa đủ để nâng cấp: cần '+c+' vàng'+(raw?'.':', '+w+' gỗ, '+s+' đá.'));n.gold-=c;n.wood-=w;n.stone-=s;b.l++;if(!o)say(B[b.t][0]+' lên cấp '+b.l)}
 // Pháo đài mở đất trung lập dần dần, bán kính tăng theo quân số và cấp
