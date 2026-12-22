@@ -64,8 +64,8 @@ const COL=[[30,66,88],[112,128,62],[52,82,44],[186,160,108],[124,108,86],[236,24
 const NC=['#e8332f','#2f6ff0','#f2c318','#a23fd1','#ff7a12','#19c4b6','#ff5fa2','#8bc34a','#8d6e63','#00acc1','#7e57c2','#d4e157','#ec407a','#26a69a','#ff7043','#5c6bc0','#9ccc65','#ab47bc','#78909c','#ffa726','#26c6da'],NN=['Bạn','Lam Quốc','Hoàng Quốc','Tử Quốc','Hỏa Quốc','Lục Quốc','Hồng Quốc','Bạch Quốc','Thanh Quốc','Tĩnh Quốc','Vân Quốc','Minh Quốc','Dạ Quốc','Phong Quốc','Hải Quốc','Sơn Quốc','Nguyệt Quốc','Thương Quốc','Vũ Quốc','Thiên Quốc','Long Quốc'];
 const cfg={ai:20,dif:1,gold:800,nb:0,mt:1},DIF=[{iv:60,mul:.7,atk:.07},{iv:30,mul:1,atk:.15},{iv:15,mul:1.5,atk:.35}];
 const B={C:['Thủ đô','♛',1500],K:['Doanh trại','⚔',300],F:['Trồng trọt','🌾',0],T:['Thị trấn','⌂',400],P:['Hải cảng','⚓',500],D:['Pháo đài','♜',1500],G:['Trường thành','🧱',500],Q:['Mỏ đá','⛏',250],L:['Khu gỗ','🪓',250],H:['Kho tiếp tế','▤',300],R:['Đường bộ','━',15],V:['Cầu gỗ','╫',55]};
-const limit=o=>6+Math.floor(Math.max(0,nat[o]?.cells||0)/180),used=o=>bs.filter(b=>b.o==o&&b.t!=='C'&&b.t!=='G').length+new Set(bs.filter(b=>b.o==o&&b.t==='G').map(b=>b.wallGroup||b.id)).size,adj=(i,a,b)=>{for(let v=-2;v<=2;v++)for(let u=-2;u<=2;u++){const q=ter[i+v*W+u];if(q==a||q==b)return true}return false};
-let ter=new Uint8Array(N),own,nat,bs,armies,ships,battles=[],sieges=[],nextArmyId=1,nextBattleId=1,nextStructureId=1,nextSiegeId=1,wallDraft=null,mode='play',tool='atk',brush=6,paint=1,paused=false,z=4,ox=0,oy=0,drag,tick=0,sel;
+const limit=o=>o&&!humanPlayers[o]?14+Math.floor((nat[o]?.cells||0)/80):6+Math.floor(Math.max(0,nat[o]?.cells||0)/180),used=o=>bs.filter(b=>b.o==o&&b.t!=='C'&&b.t!=='G').length+new Set(bs.filter(b=>b.o==o&&b.t==='G').map(b=>b.wallGroup||b.id)).size,adj=(i,a,b)=>{for(let v=-2;v<=2;v++)for(let u=-2;u<=2;u++){const q=ter[i+v*W+u];if(q==a||q==b)return true}return false};
+let snow=new Uint8Array(N),ter=new Uint8Array(N),own,nat,bs,armies,ships,battles=[],sieges=[],nextArmyId=1,nextBattleId=1,nextStructureId=1,nextSiegeId=1,wallDraft=null,mode='play',tool='atk',brush=6,paint=1,paused=false,z=4,ox=0,oy=0,drag,tick=0,sel;
 let localPlayer=0,roadOwner,bridgeOwner,roadCells=[],bridgeCells=[],logMaps=[],logSources=[],logisticsView=false,diplomacy=[],pendingOffers=[],eventLog=[],worldEvents=[],victoryMode='conquest',victoryProgress=0,net={role:null,peer:null,connections:[],hostConn:null,room:'',players:{},lastSent:0},humanPlayers={},recruitPlan={inf:45,spear:20,archer:20,cav:10,siege:0,scout:5},taxSlider=10,lastEconomy={},lastLogisticsTick=0,lastEventTick=0;
 const UNIT={inf:{name:'Bộ binh',cost:3,food:1,atk:1,def:1,speed:1,terrain:1},spear:{name:'Giáo binh',cost:4,food:1.1,atk:1.15,def:1.3,speed:.9,terrain:1.1},archer:{name:'Cung thủ',cost:4,food:.9,atk:1.35,def:.65,speed:.9,terrain:.8},cav:{name:'Kỵ binh',cost:9,food:1.5,atk:1.5,def:1.05,speed:1.65,terrain:1.2},siege:{name:'Công thành',cost:13,food:2,atk:2.2,def:.55,speed:.55,terrain:1.5},scout:{name:'Trinh sát',cost:5,food:.6,atk:.65,def:.55,speed:1.8,terrain:.6},convoy:{name:'Xe hậu cần',cost:6,food:2.2,atk:.2,def:.8,speed:.7,terrain:.9}};
 const TREATY_TICKS={alliance:2400,nap:1800,borders:1500,trade:1800,tribute:1600};
@@ -103,6 +103,7 @@ const bil=(a,x,y)=>{x=Math.max(0,Math.min(W-1.01,x-.5));y=Math.max(0,Math.min(H-
 const P=[0,[108,128,62],[46,78,40],[196,166,108],[128,112,92],[218,224,232],[158,146,98]],Z=new Float32Array(w*hh),Q=new Uint8Array(w*hh),CX=new Float32Array(w*hh),CY=new Float32Array(w*hh);
 for(let k=0;k<w*hh;k++){const X=x0+k%w,Y=y0+(k/w|0),cx=X/S+(t(X*3,Y*3)-.5)*7,cy=Y/S+(t(Y*3+200,X*3+90)-.5)*7,q=ter[Math.max(0,Math.min(H-1,cy|0))*W+Math.max(0,Math.min(W-1,cx|0))];
 Q[k]=q;CX[k]=cx;CY[k]=cy;if(q){const m=bil(high,cx,cy),mw=Math.max(0,m-.2),a=Math.max(0,1-Math.abs(t(X*2,Y*2)-.5)*5),b=Math.max(0,1-Math.abs(t(X*5+77,Y*5)-.5)*5);Z[k]=m+mw*(a*a*2.2+b*.7)+t(X*4,Y*4)*.16}}
+for(let Y=y0;Y<y1;Y+=S)for(let X=x0;X<x1;X+=S){let c=0;for(let v=0;v<S;v++)for(let u=0;u<S;u++){const k=(Y-y0+v)*w+X-x0+u;if(Q[k]==5||Q[k]==4&&Z[k]>2.35)c++}const i=(Y/S|0)*W+(X/S|0);snow[i]=ter[i]>0&&(ter[i]==5||c*2>=S*S)?1:0}
 const im=base.getContext('2d').createImageData(w,hh),d=im.data,mix=(c,e,f)=>{for(let n=0;n<3;n++)c[n]+=(e[n]-c[n])*f},c=[0,0,0];
 for(let k=0;k<w*hh;k++){const X=x0+k%w,Y=y0+(k/w|0),q=Q[k],l=bil(land,CX[k],CY[k]);let s=1,v=0;
 if(!q){c[0]=16;c[1]=44;c[2]=70;mix(c,[58,126,134],Math.min(1,l*2.1));if(l>.34&&t(X*9,Y*9)>.46)mix(c,[200,224,214],Math.min(.7,(l-.34)*3));v=(t(X*2,Y*6)-.5)*16}
@@ -126,7 +127,7 @@ const buildingTroopCap=b=>Math.min(300,100+Math.max(0,((b?.l||1)-1)*50)),structu
 function structureDistance(b,x,y){if(b?.t==='G'&&Array.isArray(b.cells)&&b.cells.length){let best=Infinity;for(const i of b.cells)best=Math.min(best,dist(x,y,i%W,i/W|0));return best}return dist(x,y,b?.x??0,b?.y??0)}
 function siegeApproachRange(b){return b?.t==='G'?3.1:b?.t==='D'?4.2:3.3}
 function beginSiege(a,target){if(!a||a.siegeId||!target||target.hp<=0||!atWar(a.o,target.o))return;ensureArmyId(a);let siege=sieges.find(v=>v.targetId===target.id);if(!siege){siege={id:nextSiegeId++,targetId:target.id,attackerIds:[],startedAt:tick};sieges.push(siege);logEvent(NN[a.o]+' bắt đầu công thành '+(B[target.t]?.[0]||'công trình')+' của '+NN[target.o]+'.')}if(!siege.attackerIds.includes(a.id))siege.attackerIds.push(a.id);a.siegeId=siege.id;a.siegeTarget=target.id;a.siegeResumePath=(a.path||[]).slice();a.path=[];a.voy=null;a.join=null;a.move=0;if(a.o===localPlayer)say('Bắt đầu công thành '+(B[target.t]?.[0]||'công trình')+'!')}
-function updateSieges(){const active=new Set(),keep=[];for(const siege of sieges){const target=bs.find(b=>b.id===siege.targetId&&!b.dead&&b.hp>0);if(!target){for(const a of armies)if(a.siegeId===siege.id){delete a.siegeId;delete a.siegeTarget;a.path=a.siegeResumePath||[];delete a.siegeResumePath}continue}const attackers=(siege.attackerIds||[]).map(id=>armies.find(a=>a.id===id)).filter(a=>a&&a.n>0&&a.siegeId===siege.id&&a.o!==target.o&&atWar(a.o,target.o));siege.attackerIds=attackers.map(a=>a.id);if(!attackers.length){for(const a of armies)if(a.siegeId===siege.id){delete a.siegeId;delete a.siegeTarget;delete a.siegeResumePath;a.path=[]}continue}active.add(target.id);const damage=attackers.reduce((sum,a)=>sum+3+Math.sqrt(Math.max(0,armyPower(a)))*1.15+(a.units?.siege||0)*.45+a.n*.015,0);target.hp=Math.max(0,target.hp-damage);if(target.hp<=0){target.dead=1;logEvent(NN[target.o]+' mất '+(B[target.t]?.[0]||'công trình')+' sau cuộc công thành.');for(const a of attackers){delete a.siegeId;delete a.siegeTarget;a.path=(a.siegeResumePath||[]).slice();delete a.siegeResumePath;if(a.o===localPlayer)say('Đã phá hủy '+(B[target.t]?.[0]||'công trình')+' của đối phương!')}continue}keep.push(siege)}sieges=keep;for(const b of bs){if(b.t==='F'||b.dead||b.hp>=structureMaxHp(b)||active.has(b.id))continue;b.hp=Math.min(structureMaxHp(b),b.hp+(b.t==='G'?.28:.42)*(b.l||1))}}
+function updateSieges(){const active=new Set(),keep=[];for(const siege of sieges){const target=bs.find(b=>b.id===siege.targetId&&!b.dead&&b.hp>0);if(!target){for(const a of armies)if(a.siegeId===siege.id){delete a.siegeId;delete a.siegeTarget;a.path=a.siegeResumePath||[];delete a.siegeResumePath}continue}const attackers=(siege.attackerIds||[]).map(id=>armies.find(a=>a.id===id)).filter(a=>a&&a.n>0&&a.siegeId===siege.id&&a.o!==target.o&&atWar(a.o,target.o));siege.attackerIds=attackers.map(a=>a.id);if(!attackers.length){for(const a of armies)if(a.siegeId===siege.id){delete a.siegeId;delete a.siegeTarget;delete a.siegeResumePath;a.path=[]}continue}active.add(target.id);const damage=attackers.reduce((sum,a)=>sum+3+Math.sqrt(Math.max(0,armyPower(a)))*1.15+(a.units?.siege||0)*.45+a.n*.015,0)*1.6;target.hp=Math.max(0,target.hp-damage);if(target.hp<=0){target.dead=1;captureLand(attackers[0].o,target);logEvent(NN[target.o]+' mất '+(B[target.t]?.[0]||'công trình')+' sau cuộc công thành.');for(const a of attackers){delete a.siegeId;delete a.siegeTarget;a.path=(a.siegeResumePath||[]).slice();delete a.siegeResumePath;if(a.o===localPlayer)say('Đã phá hủy '+(B[target.t]?.[0]||'công trình')+' của đối phương!')}continue}keep.push(siege)}sieges=keep;for(const b of bs){if(b.t==='F'||b.dead||b.hp>=structureMaxHp(b)||active.has(b.id))continue;b.hp=Math.min(structureMaxHp(b),b.hp+(b.t==='G'?.28:.42)*(b.l||1))}}
 function start(){own=new Int8Array(N).fill(-1);bs=[];armies=[];ships=[];battles=[];sieges=[];nextArmyId=1;nextBattleId=1;nextStructureId=1;nextSiegeId=1;wallDraft=null;tick=0;sel=null;mode='play';tool='atk';paused=false;localPlayer=0;roadOwner=new Int8Array(N).fill(-1);bridgeOwner=new Int8Array(N).fill(-1);roadCells=[];bridgeCells=[];logMaps=[];logSources=[];logisticsView=false;eventLog=[];worldEvents=[];pendingOffers=[];humanPlayers={};net.players={};
 const land=[...ter.keys()].filter(i=>ter[i]==1&&i%W>8&&i%W<W-8&&i>W*8&&i<N-W*8);if(land.length<50){mode='edit';ui();return say('Bản đồ cần thêm đồng bằng.')}
 const spots=[land[R()*land.length|0]];while(spots.length<=cfg.ai){let best,bd=-1;for(let k=0;k<200;k++){let i=land[R()*land.length|0],d=Math.min(...spots.map(j=>dist(i%W,i/W|0,j%W,j/W|0)));if(d>bd)bd=d,best=i}spots.push(best)}
@@ -136,11 +137,11 @@ spots.forEach((s,o)=>{for(let y=-7;y<=7;y++)for(let x=-7;x<=7;x++){let X=s%W+x,Y
 z=4;ox=cv.width/2-(spots[0]%W)*z;oy=cv.height/2-(spots[0]/W|0)*z;paintOv();ui();say('Chọn công cụ rồi nhấn lên bản đồ. Giữ và kéo để di chuyển bản đồ, lăn chuột hoặc chụm hai ngón để phóng to.')}
 const near=(o,x,y)=>Math.min(999,...bs.filter(b=>b.o==o).map(b=>dist(x,y,b.x,b.y)));
 const camps=o=>bs.filter(b=>b.o==o&&(b.t=='K'||b.t=='C')),army=o=>camps(o).reduce((s,b)=>s+b.g,0)+armies.concat(ships).reduce((s,a)=>s+(a.o==o?a.n:0),0);
-const fail=(o,m)=>(o||say(m),false),pass=(i,o=-1)=>{if(i<0||i>=N)return false;if(ter[i]>0&&ter[i]!=5)return true;if(bridgeOwner&&bridgeOwner[i]>=0){const p=bridgeOwner[i];return o<0||p===o||!!(diplomacy[o]?.[p]?.borders)}return false};
+const fail=(o,m)=>(o||say(m),false),pass=(i,o=-1)=>{if(i<0||i>=N)return false;if(ter[i]>0&&ter[i]!=5&&!snow[i])return true;if(bridgeOwner&&bridgeOwner[i]>=0){const p=bridgeOwner[i];return o<0||p===o||!!(diplomacy[o]?.[p]?.borders)}return false};
 function route(s,t,o=-1){const d=new Int32Array(N).fill(1e9),p=new Int32Array(N),q=[[s]];d[s]=0;
 for(let k=0;k<q.length;k++)for(const c of q[k]||[]){if(d[c]!=k)continue;if(c==t){const r=[];for(let j=t;j!=s;j=p[j])r.push(j);return r.reverse()}
-for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const x=c%W+a,y=(c/W|0)+b,j=y*W+x;if(!inb(x,y)||!pass(j,o))continue;const baseCost=ter[j]===0?2:[0,2,3,3,7,0,3][ter[j]],road=roadOwner&&roadOwner[j]===o;const v=k+Math.max(1,baseCost-(road?1:0))+(a&&b?1:0);if(v<d[j]){d[j]=v;p[j]=c;(q[v]||=[]).push(j)}}}}
-function voyage(a,from,i){const land=new Uint8Array(N),st=[i];land[i]=1;for(const c of st)for(const d of[-1,1,-W,W]){const j=c+d;if(j>=0&&j<N&&!land[j]&&pass(j)){land[j]=1;st.push(j)}}
+for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const x=c%W+a,y=(c/W|0)+b,j=y*W+x;if(!inb(x,y)||!pass(j,o)||a&&b&&(!pass(c+a,o)||!pass(c+b*W,o)))continue;const baseCost=ter[j]===0?2:[0,2,3,3,7,0,3][ter[j]],road=roadOwner&&roadOwner[j]===o;const v=k+Math.max(1,baseCost-(road?1:0))+(a&&b?1:0);if(v<d[j]){d[j]=v;p[j]=c;(q[v]||=[]).push(j)}}}}
+function voyage(a,from,i){const land=new Uint8Array(N),st=[i];land[i]=1;for(const c of st)for(const d of[-1,1,-W,W]){const j=c+d;if(j>=0&&j<N&&!land[j]&&pass(j,a.o)){land[j]=1;st.push(j)}}
 const ports=bs.filter(b=>b.o==a.o&&b.t=='P').sort((p,q)=>dist(p.x,p.y,a.x,a.y)-dist(q.x,q.y,a.x,a.y));
 for(const port of ports){const walk=route(from,port.i,a.o);if(!walk)continue;const prev=new Int32Array(N).fill(-1),q=[];
 for(let v=-2;v<=2;v++)for(let u=-2;u<=2;u++){const j=port.i+v*W+u;if(j>=0&&j<N&&!ter[j]){prev[j]=j;q.push(j)}}
@@ -148,8 +149,8 @@ let best=-1,via,bd=1e9;for(const c of q)for(const d of[-1,1,-W,W]){const j=c+d;i
 if(!ter[j]){if(prev[j]<0){prev[j]=c;q.push(j)}}else if(land[j]){const r=dist(j%W,j/W|0,i%W,i/W|0);if(r<bd){bd=r;best=j;via=c}}}
 if(best<0)continue;const sea=[best];let c=via;while(prev[c]!=c){sea.push(c);c=prev[c]}sea.push(c);return{walk,sea:sea.reverse()}}}
 function order(a,i,join){if(a?.battleId&&battles.some(b=>b.id===a.battleId))return fail(a.o,'Quân đoàn đang giao chiến, chưa thể nhận lệnh mới.');const from=(a.y|0)*W+(a.x|0);let r=route(from,i,a.o),voy=null;
-if(!r){const v=voyage(a,from,i);if(!v)return fail(a.o,'Không tới được: cần hải cảng của bạn đi bộ tới được và có đường biển sang đó.');r=v.walk;voy={sea:v.sea,end:i};if(!a.o)say('Quân đoàn sẽ tới hải cảng rồi vượt biển.')}
-a.path=r;a.voy=voy;a.tx=i%W;a.ty=i/W|0;a.join=join;a.move=0;return true}
+if(!r){const v=voyage(a,from,i);if(!v)return fail(a.o,'Núi tuyết hoặc biển chắn đường: cần hải cảng của bạn mà quân đi bộ tới được.');r=v.walk;voy={sea:v.sea,end:i};if(!a.o)say('Đường bộ bị chặn: quân đoàn sẽ tới hải cảng rồi đi vòng bằng đường biển.')}
+if(a.siegeId){delete a.siegeId;delete a.siegeTarget;delete a.siegeResumePath}if(a.o===localPlayer||humanPlayers[a.o]){const t=bs.find(b=>b.o!==a.o&&b.t!=='F'&&structureDistance(b,i%W,i/W|0)<3);if(t&&!atWar(a.o,t.o))applyTreaty(a.o,t.o,'war')}a.path=r;a.voy=voy;a.tx=i%W;a.ty=i/W|0;a.join=join;a.move=0;return true}
 function armyCapacity(a){return Math.min(150,100+Math.max(0,((a?.general?.level||1)-1)*10))}
 function raise(o,i,from,join){const x=i%W,y=i/W|0,c=from||camps(o).filter(b=>b.g*pct/100>=10).sort((a,b)=>dist(a.x,a.y,x,y)-dist(b.x,b.y,x,y))[0];let n=c?(o?Math.min(100,c.g):c.g*pct/100):0;
 if(n<10)return fail(o,'Doanh trại chưa đủ quân (cần ít nhất 10 quân mỗi đoàn).');
@@ -162,16 +163,17 @@ for(const b of bs)if(b.i==i&&b.o!=a.o){a.n-=Math.min(a.n,b.g*.8);b.g=0;if(b.t=='
 function march(a){if(a.battleId&&battles.some(b=>b.id===a.battleId))return;if(a.siegeId&&sieges.some(b=>b.id===a.siegeId))return;if(!a.path.length)a.took=null;if(a.voy&&!a.path.length){ships.push({id:a.id,o:a.o,n:a.n,path:a.voy.sea,k:0,end:a.voy.end,units:a.units,rations:a.rations,general:a.general,morale:a.morale});if(sel==a)sel=null;a.n=0;return}const d=a.supplyDist??near(a.o,a.x,a.y);a.sup=a.supplyLevel??(1/(1+Math.max(0,d-30)/30));
 if(a.sup<.32){a.n-=a.n*Math.min(.003,(.32-a.sup)*.01);a.morale=Math.max(0,(a.morale||60)-.025);if(!a.o&&!a.warned){say('Quân đoàn thiếu tiếp tế: tốc độ và tinh thần đang suy giảm.');a.warned=1}}else a.warned=0;
 if(a.join&&a.join.n>0&&tick%20==0&&dist(a.tx,a.ty,a.join.x,a.join.y)>3)order(a,(a.join.y|0)*W+(a.join.x|0),a.join);
+if(!a.path.length&&!a.battleId){const t=bs.find(b=>b.o!==a.o&&b.t!=='F'&&b.hp>0&&atWar(a.o,b.o)&&structureDistance(b,a.x,a.y)<=siegeApproachRange(b));if(t)beginSiege(a,t)}
 if(a.path.length){const i=a.path[0],x=i%W,y=i/W|0;
 const siegeTarget=bs.filter(b=>b.o!==a.o&&b.t!=='F'&&b.hp>0&&atWar(a.o,b.o)&&structureDistance(b,x,y)<=siegeApproachRange(b)).sort((u,v)=>structureDistance(u,x,y)-structureDistance(v,x,y))[0];if(siegeTarget){beginSiege(a,siegeTarget)}else{const blocker=bs.find(b=>b.o!==a.o&&((b.t==='D'&&structureDistance(b,x,y)<4)||(b.t==='G'&&b.hp>0&&structureDistance(b,x,y)<3)));if(blocker){if(a.o===localPlayer&&tick%30===0)say(blocker.t==='G'?'Trường thành địch đang chặn đường, cần công thành trước.':'Pháo đài địch đang chặn đường, phải phá nó trước.')}
 else{const roadBoost=roadOwner&&roadOwner[i]===a.o?1.45:1;const unitSpeed=armySpeed(a)*(1+(a.general?.mobility||0)*.035);a.move+=2*roadBoost*unitSpeed/[1,1,1.5,1.4,3,1,1.3][ter[i]];if(a.move>=1){a.move-=1;a.path.shift();a.x=x;a.y=y;if(ter[i]==4&&(own[i]!=a.o||a.took?.has(i)))a.n-=2+a.n*.015;
 for(let v=-2;v<=2;v++)for(let u=-2;u<=2;u++)if(inb(x+u,y+v))take(a,(y+v)*W+x+u)}}}}
 
-for(const e of armies)if(e!==a&&e.n>0&&a.n>0&&!a.battleId&&!e.battleId&&!a.siegeId&&!e.siegeId){
+for(const e of armies)if(e!==a&&e.n>0&&a.n>0&&!a.battleId&&!e.battleId){
  const r=dist(a.x,a.y,e.x,e.y);
  if(e.o!==a.o&&atWar(a.o,e.o)){
-  if(r<6)beginArmyBattle(a,e);
- }else if(e.o===a.o&&r<4&&(a.join===e||(!a.path.length&&!e.path.length&&e.n+a.n<=armyCapacity(e)))){
+  if(r<6){for(const u of[a,e]){delete u.siegeId;delete u.siegeTarget;delete u.siegeResumePath}beginArmyBattle(a,e)}
+ }else if(e.o===a.o&&r<4&&!a.siegeId&&!e.siegeId&&(a.join===e||(!a.path.length&&!e.path.length&&e.n+a.n<=armyCapacity(e)))){
   if(e.n+a.n<=armyCapacity(e)){
    e.n+=a.n;mergeUnits(e,a);a.n=0;e.join=null;
    if(a.o===localPlayer)say('Đã hợp nhất: quân đoàn còn '+(e.n|0)+'/'+armyCapacity(e)+' quân.');
@@ -247,7 +249,7 @@ for(const b of m){if(b.t=='T')cap+=600*b.l,tax+=2*b.l;if(b.t=='C')cap+=500,tax+=
 if(b.t==='K'||b.t==='C')b.g=Math.min(buildingTroopCap(b),b.g);if((b.t=='K'||b.t=='C')&&room>0){const v=Math.min(room,(b.t=='K'?b.l:.5)*deb/10*(o?DIF[cfg.dif].mul:1));b.g=Math.min(buildingTroopCap(b),b.g+v);room-=v}
 if(b.t=='F'&&m.some(h=>(h.t=='T'||h.t=='C')&&dist(h.x,h.y,b.x,b.y)<35))grow+=b.cells.filter(i=>own[i]==o).length*.025*b.l;
 if(b.t=='L')n.wood+=.08*b.l*deb*(o?DIF[cfg.dif].mul:1);if(b.t=='Q')n.stone+=.06*b.l*deb*(o?DIF[cfg.dif].mul:1);
-if(b.t==='D'){if(tick%5===0)spread(b);for(const a of armies)if(a.o!==o&&atWar(o,a.o)&&!a.battleId){const r=structureDistance(b,a.x,a.y);if(r<14)a.n=Math.max(0,a.n-b.l*.8)}}}
+if(b.t==='D'){if(tick%5===0)spread(b);const foes=armies.filter(a=>a.o!==o&&atWar(o,a.o)&&!a.battleId&&structureDistance(b,a.x,a.y)<14);for(const a of foes)a.n=Math.max(0,a.n-b.l*.25/foes.length)}}
 n.cap=cap;n.pop=Math.min(cap,n.pop+grow*deb/10);n.gold+=tax*deb/10*(o?DIF[cfg.dif].mul:1)*(n.taxRate??.10)/.10;const iv=DIF[cfg.dif].iv;if(o&&!humanPlayers[o]&&tick%iv==o*5%iv&&n.cells)ai(o)});
 bs=bs.filter(b=>!b.dead);if(tick%2==0){armies.forEach(march);armies=armies.filter(a=>a.n>0);if(sel&&sel.n===0)sel=null}
 for(const s of ships){s.k+=2;if(s.k>=s.path.length-1){const i=s.path.at(-1),x=i%W,y=i/W|0;if(pass(i)){const a={id:s.id||nextArmyId++,o:s.o,n:s.n,x,y,path:[],sup:1,units:s.units||{inf:s.n},morale:s.morale||70,rations:s.rations||0,general:s.general||null,xp:0,losses:0};armies.push(a);take(a,i);order(a,s.end)}s.n=0}}ships=ships.filter(s=>s.n>0);
@@ -497,7 +499,7 @@ const n=nat[o],farm=farmArea(o),months=aiFoodMonths(o);
 const minMonths=cfg.dif===2?26:cfg.dif===1?42:58;
 const minGold=cfg.dif===2?80:cfg.dif===1?120:160;
 const minSupply=cfg.dif===2?.32:cfg.dif===1?.40:.48;
-return has(o,'T')&&(farm>=10||(months>minMonths*1.45&&n.food>650))&&months>minMonths&&(n.gold||0)>=minGold&&(n.supplyRatio??1)>minSupply
+return has(o,'C')||has(o,'K')||has(o,'T')&&(farm>=10||(months>minMonths*1.45&&n.food>650))&&months>minMonths&&(n.gold||0)>=minGold&&(n.supplyRatio??1)>minSupply
 }
 function aiChooseFrontier(o,from){
 const candidates=[];
@@ -621,7 +623,7 @@ if(wars.length){
   const start=(a.y|0)*W+(a.x|0);
   for(const targetNation of priorities){
    const target=aiAttackTarget(o,targetNation.e,a);
-   if(!target||dist(a.x,a.y,target.x,target.y)>attackRange||!route(start,target.i,o))continue;
+   if(!target||dist(a.x,a.y,target.x,target.y)>attackRange)continue;
    if(order(a,target.i)){attacks++;break}
   }
  }
@@ -635,7 +637,7 @@ if(wars.length){
     let sent=false;
     for(const targetNation of priorities){
      const target=aiAttackTarget(o,targetNation.e,camp),start=(camp.y|0)*W+(camp.x|0);
-     if(!target||dist(camp.x,camp.y,target.x,target.y)>attackRange||!route(start,target.i,o))continue;
+     if(!target||dist(camp.x,camp.y,target.x,target.y)>attackRange)continue;
      if(raise(o,target.i,camp)){state.lastRecruit=tick;recruited=true;sent=true;waves++;break}
     }
     if(!sent)break;
@@ -776,6 +778,16 @@ bt(ac,'Chơi bản đồ này',openSetup).className='main'}
 t.scrollLeft=sx;hud()}
 const pos=e=>{const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;return{px,py,x:Math.floor((px-ox)/z),y:Math.floor((py-oy)/z)}};
 function dab(x,y){for(let b=-brush;b<=brush;b++)for(let a=-brush;a<=brush;a++)if(a*a+b*b<=brush*brush&&inb(x+a,y+b))ter[(y+b)*W+x+a]=paint;render([x-brush,y-brush,x+brush+1,y+brush+1])}
+// ===== Chiếm đất, hình phạt tổn thất, AI bành trướng =====
+function captureLand(o,t){for(let v=-8;v<=8;v++)for(let u=-8;u<=8;u++){const x=t.x+u,y=t.y+v,i=y*W+x;if(inb(x,y)&&u*u+v*v<=64&&pass(i)&&(own[i]===t.o||own[i]<0))own[i]=o}if(t.t==='C'){nat[t.o].debuff=900;say(NN[t.o]+' đã mất thủ đô!')}}
+function lossPenalty(){if(tick%5)return;const cells=nat.map(()=>0);for(let i=0;i<N;i++)if(own[i]>=0)cells[own[i]]++;nat.forEach((n,o)=>{const troops=army(o),lc=Math.max(0,(n.prevCells??cells[o])-cells[o]),lt=Math.max(0,(n.prevTroops??troops)-troops);if(lc||lt>=1){const r=lc/Math.max(1,n.prevCells||1);n.pop=Math.max(50,n.pop-n.pop*Math.min(.5,r*1.5)-lc*.3-lt*1.2);n.gold=Math.max(0,n.gold-n.gold*Math.min(.5,r*1.5)-lc*.6-lt*2);if(o===localPlayer&&(lc>20||lt>15))say('Tổn thất lãnh thổ/quân đội: vàng và dân số giảm mạnh!')}n.prevCells=cells[o];n.prevTroops=troops})}
+function aiAggro(){for(let o=1;o<nat.length;o++){if(humanPlayers[o]||(tick+o*3)%40||!nat[o].cells)continue;const n=nat[o],mul=DIF[cfg.dif].mul,count=t=>bs.filter(b=>b.o===o&&b.t===t).length;n.gold+=80*mul;if(count('D')<2+(n.cells/600|0)&&tick%400<40)n.gold=Math.max(n.gold,B.D[2]);
+if(!count('P')){const i=aiBuildSite(o,'P');if(i>=0){n.gold=Math.max(n.gold,B.P[2]);build(o,'P',i)}}
+if(used(o)<limit(o)){const want=count('K')<3+(n.cells/400|0)?'K':count('D')<2+(n.cells/600|0)&&n.gold>=B.D[2]?'D':count('T')<2+(n.cells/700|0)?'T':['K','H','P','L','Q','F'][R()*6|0];if(want==='F')aiBuildFarm(o);else if(n.gold>=B[want][2]){const i=aiBuildSite(o,want);if(i>=0)build(o,want,i)}}
+for(const b of bs)if(b.o===o&&(b.t==='K'||b.t==='D'))spread(b);
+if(tick>600&&!nat.some((v,e)=>e!==o&&v.cells&&atWar(o,e))){const{contacts}=aiBorderContacts(o),near_=nat.map((v,e)=>e).filter(e=>e!==o&&nat[e].cells).sort((a,b)=>contacts[b]-contacts[a]||nationPower(a)-nationPower(b))[0];if(near_!==undefined&&!rel(o,near_).alliance)applyTreaty(o,near_,'war')}
+aiExpandTerritory(o,3)}}
+const baseStep=step;step=function(){baseStep();updateSieges();aiAggro();lossPenalty()};
 cv.oncontextmenu=e=>e.preventDefault();
 const press=e=>{const p=pos(e);if(mode=='setup')return;
 if(mode=='edit'){if(tool=='fill'){if(inb(p.x,p.y))fill(p.y*W+p.x);return}snap();drag={paint:1};return dab(p.x,p.y)}if(!inb(p.x,p.y))return;const i=p.y*W+p.x;
@@ -783,7 +795,7 @@ if(tool=='atk'){const a=armies.find(a=>a.o==localPlayer&&dist(a.x,a.y,p.x,p.y)<h
 if(a&&a==sel){sel=null;say('Đã bỏ chọn.')}
 else if(a){if(sel&&armies.includes(sel)){if(a.o!==localPlayer)say('Không thể hợp nhất với quân đoàn đối phương.');else if(order(sel,(a.y|0)*W+(a.x|0),a))say('Quân đoàn đang đi tăng viện.');sel=null}else{sel=a;say('Đã chọn quân đoàn. Nhấn đích đến hoặc đoàn khác để hợp nhất.')}}
 else if(c&&!(sel&&armies.includes(sel))){if(c.g*pct/100<10){sel=null;say('Công trình này chưa đủ quân để xuất trận (cần gửi ít nhất 10 quân).')}else{sel=c;say('Đã chọn doanh trại ('+(c.g|0)+' quân). Nhấn đích đến.')}}
-else if(!pass(i))say(ter[i]==5?'Núi tuyết không thể vượt qua.':'Quân bộ không đi được trên biển. Hãy dùng Vận tải biển.');
+else if(!pass(i))say(ter[i]==5||snow[i]?'Núi tuyết không thể vượt qua.':'Quân bộ không đi được trên biển. Hãy dùng Vận tải biển.');
 else if(sel&&armies.includes(sel)){if(net.role==='client')sendNetworkAction('order',{id:sel.id,x:Math.round(sel.x),y:Math.round(sel.y),i});else order(sel,i);sel=null}
 else if(sel&&bs.includes(sel)&&sel.o==localPlayer){if(net.role==='client')sendNetworkAction('raise',{camp:sel.i,i});else raise(localPlayer,i,sel);sel=null}else{sel=null;if(own[i]>=0&&own[i]!==localPlayer)openDiplomacy(own[i]);else say('Hãy nhấn vào quân đoàn, doanh trại hoặc thủ đô có quân trước khi điều quân.')}}
 else if(tool=='up'){const b=bs.find(b=>b.o===localPlayer&&b.t==='G'&&b.cells?.includes(i))||bs.find(b=>b.o==localPlayer&&b.t!='F'&&b.t!=='G'&&structureDistance(b,p.x,p.y)<hit(12))||bs.find(b=>b.o==localPlayer&&b.t=='F'&&b.cells.includes(i));b?(sel=b,net.role==='client'?sendNetworkAction('upgrade',{i:b.i}):upgrade(b)):say('Nhấn vào công trình của bạn.')}
