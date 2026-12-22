@@ -63,8 +63,8 @@ const S=2,W=640,H=400,N=W*H,$=i=>document.getElementById(i),R=Math.random;
 const COL=[[30,66,88],[112,128,62],[52,82,44],[186,160,108],[124,108,86],[236,240,244],[158,146,98]],TN=['Biển','Đồng bằng','Rừng','Sa mạc','Núi','Núi tuyết','Thung lũng'];
 const NC=['#e8332f','#2f6ff0','#f2c318','#a23fd1','#ff7a12','#19c4b6','#ff5fa2','#8bc34a','#8d6e63','#00acc1','#7e57c2','#d4e157','#ec407a','#26a69a','#ff7043','#5c6bc0','#9ccc65','#ab47bc','#78909c','#ffa726','#26c6da'],NN=['Bạn','Lam Quốc','Hoàng Quốc','Tử Quốc','Hỏa Quốc','Lục Quốc','Hồng Quốc','Bạch Quốc','Thanh Quốc','Tĩnh Quốc','Vân Quốc','Minh Quốc','Dạ Quốc','Phong Quốc','Hải Quốc','Sơn Quốc','Nguyệt Quốc','Thương Quốc','Vũ Quốc','Thiên Quốc','Long Quốc'];
 const cfg={ai:20,dif:1,gold:800,nb:0,mt:1},DIF=[{iv:60,mul:.7,atk:.07},{iv:30,mul:1,atk:.15},{iv:15,mul:1.5,atk:.35}];
-const B={C:['Thủ đô','♛',1500],K:['Doanh trại','⚔',300],F:['Trồng trọt','🌾',0],T:['Thị trấn','⌂',400],P:['Hải cảng','⚓',500],D:['Pháo đài','♜',700],G:['Trường thành','🧱',18000],Q:['Mỏ đá','⛏',250],L:['Khu gỗ','🪓',250],H:['Kho tiếp tế','▤',300],R:['Đường bộ','━',15],V:['Cầu gỗ','╫',55]};
-const limit=o=>6+Math.floor(Math.max(0,nat[o]?.cells||0)/180),used=o=>bs.filter(b=>b.o==o&&b.t!='C').length,adj=(i,a,b)=>{for(let v=-2;v<=2;v++)for(let u=-2;u<=2;u++){const q=ter[i+v*W+u];if(q==a||q==b)return true}return false};
+const B={C:['Thủ đô','♛',1500],K:['Doanh trại','⚔',300],F:['Trồng trọt','🌾',0],T:['Thị trấn','⌂',400],P:['Hải cảng','⚓',500],D:['Pháo đài','♜',700],G:['Trường thành','🧱',500],Q:['Mỏ đá','⛏',250],L:['Khu gỗ','🪓',250],H:['Kho tiếp tế','▤',300],R:['Đường bộ','━',15],V:['Cầu gỗ','╫',55]};
+const limit=o=>6+Math.floor(Math.max(0,nat[o]?.cells||0)/180),used=o=>bs.filter(b=>b.o==o&&b.t!=='C'&&b.t!=='G').length+new Set(bs.filter(b=>b.o==o&&b.t==='G').map(b=>b.wallGroup||b.id)).size,adj=(i,a,b)=>{for(let v=-2;v<=2;v++)for(let u=-2;u<=2;u++){const q=ter[i+v*W+u];if(q==a||q==b)return true}return false};
 let ter=new Uint8Array(N),own,nat,bs,armies,ships,battles=[],sieges=[],nextArmyId=1,nextBattleId=1,nextStructureId=1,nextSiegeId=1,wallDraft=null,mode='play',tool='atk',brush=6,paint=1,paused=false,z=4,ox=0,oy=0,drag,tick=0,sel;
 let localPlayer=0,roadOwner,bridgeOwner,roadCells=[],bridgeCells=[],logMaps=[],logSources=[],logisticsView=false,diplomacy=[],pendingOffers=[],eventLog=[],worldEvents=[],victoryMode='conquest',victoryProgress=0,net={role:null,peer:null,connections:[],hostConn:null,room:'',players:{},lastSent:0},humanPlayers={},recruitPlan={inf:45,spear:20,archer:20,cav:10,siege:0,scout:5},taxSlider=10,lastEconomy={},lastLogisticsTick=0,lastEventTick=0;
 const UNIT={inf:{name:'Bộ binh',cost:3,food:1,atk:1,def:1,speed:1,terrain:1},spear:{name:'Giáo binh',cost:4,food:1.1,atk:1.15,def:1.3,speed:.9,terrain:1.1},archer:{name:'Cung thủ',cost:4,food:.9,atk:1.35,def:.65,speed:.9,terrain:.8},cav:{name:'Kỵ binh',cost:9,food:1.5,atk:1.5,def:1.05,speed:1.65,terrain:1.2},siege:{name:'Công thành',cost:13,food:2,atk:2.2,def:.55,speed:.55,terrain:1.5},scout:{name:'Trinh sát',cost:5,food:.6,atk:.65,def:.55,speed:1.8,terrain:.6},convoy:{name:'Xe hậu cần',cost:6,food:2.2,atk:.2,def:.8,speed:.7,terrain:.9}};
@@ -197,23 +197,43 @@ if(t=='Q'&&!adj(i,4,5))return fail(o,'Mỏ đá phải nằm sát núi.');
 if(t=='L'&&!adj(i,2,2))return fail(o,'Khu gỗ phải nằm sát rừng.');
 const cost=t=='F'?cells.length*2:t=='C'&&!has(o,'C')?900:B[t][2];if(n.gold<cost)return fail(o,'Thiếu vàng: cần '+cost+', hiện có '+(n.gold|0)+'.');n.gold-=cost;
 let g=0;if(a)a.n-=30;if(t=='C'){const old=bs.find(b=>b.o==o&&b.t=='C');if(old){g=old.g*.85;old.dead=1;bs=bs.filter(b=>b!=old)}n.debuff=0}const built=add(o,t,i,cells);built.g=g;if(t==='D'||t==='G')built.hp=structureMaxHp(built);return true}
-function wallCellsBetween(startI,endI){
+function wallLineBetween(startI,endI){
  if(!Number.isInteger(startI)||!Number.isInteger(endI)||startI<0||startI>=N||endI<0||endI>=N)return[];
- let x0=startI%W,y0=startI/W|0,x1=endI%W,y1=endI/W|0;const dx=Math.abs(x1-x0),sx=x0<x1?1:-1,dy=-Math.abs(y1-y0),sy=y0<y1?1:-1;let err=dx+dy;const cells=[];
- for(let k=0;k<=Math.max(dx,-dy)+2;k++){if(!inb(x0,y0))return[];cells.push(y0*W+x0);if(x0===x1&&y0===y1)break;const e2=2*err;if(e2>=dy){err+=dy;x0+=sx}if(e2<=dx){err+=dx;y0+=sy}}
+ let x0=startI%W,y0=startI/W|0,x1=endI%W,y1=endI/W|0,x=x0,y=y0;const dx=Math.abs(x1-x0),sx=x0<x1?1:-1,dy=-Math.abs(y1-y0),sy=y0<y1?1:-1;let err=dx+dy;const line=[];
+ for(let k=0;k<=Math.max(dx,-dy)+2;k++){if(!inb(x,y))return[];line.push(y*W+x);if(x===x1&&y===y1)break;const e2=2*err;if(e2>=dy){err+=dy;x+=sx}if(e2<=dx){err+=dx;y+=sy}}
+ const extend=atEnd=>{
+  const p=atEnd?line[line.length-1]:line[0];
+  if(line.length===1){const px=p%W,py=p/W|0,nx=px+1<W?px+1:px-1;if(nx<0||nx>=W)return false;const n=py*W+nx;if(atEnd)line.push(n);else line.unshift(n);return true}
+  const q=atEnd?line[line.length-2]:line[1],px=p%W,py=p/W|0,qx=q%W,qy=q/W|0,ex=Math.sign(px-qx),ey=Math.sign(py-qy),nx=px+ex,ny=py+ey;
+  if(!inb(nx,ny))return false;const n=ny*W+nx;if(line.includes(n))return false;if(atEnd)line.push(n);else line.unshift(n);return true
+ };
+ if(line.length===1&&!extend(true))return[];
+ if(line.length%2===1&&!extend(true)&&!extend(false))return[];
+ return line;
+}
+function wallCellsBetween(startI,endI){
+ const line=wallLineBetween(startI,endI);if(line.length<2||line.length%2)return[];
+ const sx=startI%W,sy=startI/W|0,ex=endI%W,ey=endI/W|0,horizontal=Math.abs(ex-sx)>=Math.abs(ey-sy),base=new Set(line);
+ const tryOffset=(ox,oy)=>{const shifted=[];for(const i of line){const x=i%W+ox,y=(i/W|0)+oy;if(!inb(x,y))return null;const j=y*W+x;if(base.has(j))return null;shifted.push(j)}return shifted};
+ let shifted=horizontal?tryOffset(0,1):tryOffset(1,0);
+ if(!shifted)shifted=horizontal?tryOffset(0,-1):tryOffset(-1,0);
+ if(!shifted)return[];
+ const cells=[];for(let k=0;k<line.length;k+=2)cells.push(line[k],shifted[k],line[k+1],shifted[k+1]);
  return cells;
 }
 function buildGreatWall(o,startI,endI){
  const n=nat[o],cells=wallCellsBetween(startI,endI);
- if(cells.length<8)return fail(o,'Trường thành cần ít nhất 8 ô chiều dài.');
- if(cells.length>140)return fail(o,'Một đoạn Trường thành không được dài quá 140 ô.');
+ if(cells.length<4)return fail(o,'Trường thành ngắn nhất là 4 ô vuông (rộng 2 ô, dài 2 ô).');
+ if(cells.length>140)return fail(o,'Một lần xây Trường thành không được dài quá 140 ô vuông.');
+ if(cells.length%4!==0)return fail(o,'Mỗi đoạn Trường thành phải gồm đúng 4 ô vuông.');
  if(own[startI]!==o||own[endI]!==o)return fail(o,'Hai điểm đầu-cuối phải nằm trên lãnh thổ của bạn.');
- for(const i of cells){if(own[i]!==o||!pass(i,o)||ter[i]===0||ter[i]===5)return fail(o,'Toàn bộ Trường thành phải nằm trên đất có thể xây của bạn, không thể đi qua biển hoặc núi tuyết.');if(bs.some(b=>b.o===o&&(b.i===i||(b.t==='F'&&b.cells?.includes(i))||(b.t==='G'&&b.cells?.includes(i)))))return fail(o,'Trường thành không thể đi xuyên qua công trình hoặc ruộng hiện có.');}
- if(used(o)>=limit(o))return fail(o,'Đã đạt giới hạn '+limit(o)+' công trình.');
- const goldCost=18000+cells.length*500,woodCost=500+cells.length*5,stoneCost=700+cells.length*8;
- if(n.gold<goldCost||n.wood<woodCost||n.stone<stoneCost)return fail(o,'Đoạn Trường thành dài '+cells.length+' ô cần '+goldCost+' vàng, '+woodCost+' gỗ và '+stoneCost+' đá.');
- n.gold-=goldCost;n.wood-=woodCost;n.stone-=stoneCost;const mid=cells[cells.length>>1],wall=add(o,'G',mid,cells);wall.wall=true;wall.startI=startI;wall.endI=endI;wall.hp=structureMaxHp(wall);wall.goldCost=goldCost;wall.woodCost=woodCost;wall.stoneCost=stoneCost;
- logEvent(NN[o]+' xây một đoạn Trường thành dài '+cells.length+' ô.');return true;
+ for(const i of cells){if(own[i]!==o||!pass(i,o)||ter[i]===0||ter[i]===5)return fail(o,'Toàn bộ Trường thành rộng 2 ô phải nằm trên đất có thể xây của bạn, không thể đi qua biển hoặc núi tuyết.');if(bs.some(b=>b.o===o&&(b.i===i||(b.t==='F'&&b.cells?.includes(i))||(b.t==='G'&&b.cells?.includes(i)))))return fail(o,'Trường thành không thể đi xuyên qua công trình hoặc ruộng hiện có.');}
+ if(used(o)>=limit(o))return fail(o,'Đã đạt giới hạn công trình. Một đoạn Trường thành được tính là một công trình.');
+ const goldCost=cells.length*500,woodCost=500+cells.length*5,stoneCost=700+cells.length*8;
+ if(n.gold<goldCost||n.wood<woodCost||n.stone<stoneCost)return fail(o,'Trường thành '+cells.length+' ô vuông ('+(cells.length/4)+' đoạn) cần '+goldCost+' vàng, '+woodCost+' gỗ và '+stoneCost+' đá.');
+ n.gold-=goldCost;n.wood-=woodCost;n.stone-=stoneCost;const wallGroup='wall-'+o+'-'+tick+'-'+nextStructureId;
+ for(let k=0;k<cells.length;k+=4){const segment=cells.slice(k,k+4),midX=segment.reduce((sum,i)=>sum+i%W,0)/4,midY=segment.reduce((sum,i)=>sum+(i/W|0),0)/4,wall=add(o,'G',segment[0],segment);wall.x=midX;wall.y=midY;wall.wall=true;wall.wallGroup=wallGroup;wall.segmentIndex=k/4;wall.startI=startI;wall.endI=endI;wall.hp=structureMaxHp(wall);wall.goldCost=2000;wall.woodCost=20;wall.stoneCost=32;}
+ logEvent(NN[o]+' xây Trường thành rộng 2 ô, dài '+cells.length+' ô vuông, chia thành '+(cells.length/4)+' đoạn máu riêng.');return true;
 }
 function upgrade(b,o=0){const n=nat[o],raw=b.t=='Q'||b.t=='L',c=200*b.l,w=raw?0:40*b.l,s=raw?0:30*b.l;if(b.l>=5)return fail(o,'Công trình đã đạt cấp tối đa.');
 if(n.gold<c||n.wood<w||n.stone<s)return fail(o,'Chưa đủ để nâng cấp: cần '+c+' vàng'+(raw?'.':', '+w+' gỗ, '+s+' đá.'));n.gold-=c;n.wood-=w;n.stone-=s;b.l++;if(!o)say(B[b.t][0]+' lên cấp '+b.l)}
@@ -419,10 +439,10 @@ for(let i=(o*7919+tick*17)%5;i<N;i+=5){if(own[i]!==o||!pass(i,o)||ter[i]===0||te
  if(score>bestScore){bestScore=score;best=i}}
 return best}
 function aiBuildGreatWall(o){
- if(used(o)>=limit(o))return false;const n=nat[o];if(n.gold<20000||n.wood<540||n.stone<760)return false;
+ if(used(o)>=limit(o))return false;const n=nat[o];if(n.gold<8000||n.wood<580||n.stone<828)return false;
  const border=[];for(let i=(o*7919+tick*17)%13;i<N;i+=13){if(own[i]!==o||!pass(i,o)||ter[i]===0||ter[i]===5)continue;const x=i%W;let frontier=false,threat=0;for(const d of[-1,1,-W,W]){const j=i+d;if(j<0||j>=N||Math.abs(j%W-x)>1)continue;if(own[j]<0&&pass(j,o)){frontier=true;threat+=1}else if(own[j]>=0&&own[j]!==o){frontier=true;threat+=3}}if(frontier)border.push({i,threat})}
  if(border.length<2)return false;if(border.length>48){const sampled=[];for(let i=0;i<48;i++)sampled.push(border[Math.floor(i*(border.length-1)/47)]);border.length=0;border.push(...sampled)}
- let best=null,bestScore=-Infinity;for(let i=0;i<border.length;i++)for(let j=i+1;j<border.length;j++){const a=border[i],b=border[j],d=dist(a.i%W,a.i/W|0,b.i%W,b.i/W|0);if(d<8||d>32)continue;const cells=wallCellsBetween(a.i,b.i);if(cells.length<8||cells.length>34)continue;let valid=true;for(const c of cells){if(own[c]!==o||!pass(c,o)||ter[c]===0||ter[c]===5||bs.some(q=>q.o===o&&(q.i===c||(q.t==='F'&&q.cells?.includes(c))||(q.t==='G'&&q.cells?.includes(c))))){valid=false;break}}if(!valid)continue;const score=d+(a.threat+b.threat)*.8+R()*2;if(score>bestScore){bestScore=score;best={a:a.i,b:b.i}}}
+ let best=null,bestScore=-Infinity;for(let i=0;i<border.length;i++)for(let j=i+1;j<border.length;j++){const a=border[i],b=border[j],d=dist(a.i%W,a.i/W|0,b.i%W,b.i/W|0);if(d<8||d>32)continue;const cells=wallCellsBetween(a.i,b.i);if(cells.length<4||cells.length>34||cells.length>Math.floor(n.gold/500)||n.wood<500+cells.length*5||n.stone<700+cells.length*8)continue;let valid=true;for(const c of cells){if(own[c]!==o||!pass(c,o)||ter[c]===0||ter[c]===5||bs.some(q=>q.o===o&&(q.i===c||(q.t==='F'&&q.cells?.includes(c))||(q.t==='G'&&q.cells?.includes(c))))){valid=false;break}}if(!valid)continue;const score=d+(a.threat+b.threat)*.8+R()*2;if(score>bestScore){bestScore=score;best={a:a.i,b:b.i}}}
  return best?buildGreatWall(o,best.a,best.b):false;
 }
 function aiChooseBuilding(o){
@@ -432,7 +452,7 @@ const activeWars=nat.map((v,i)=>i).filter(i=>i!==o&&atWar(o,i));
 if(!has(o,'K'))return'K';
 if(!has(o,'T'))return'T';
 if((farmProduction<foodUse*1.15&&foodMonths<150)||n.food<Math.max(700,foodUse*90)||farms<24)return'F';
-const forts=bs.filter(b=>b.o===o&&b.t==='D').length,gates=bs.filter(b=>b.o===o&&b.t==='G').length;
+const forts=bs.filter(b=>b.o===o&&b.t==='D').length,gates=new Set(bs.filter(b=>b.o===o&&b.t==='G').map(b=>b.wallGroup||b.id)).size;
 if(activeWars.length&&n.gold>650&&gates<(hard?4:normal?3:2))return'G';
 if(activeWars.length&&n.gold>650&&forts<(cfg.dif===2?4:cfg.dif===1?3:2))return'D';
 const barracks=bs.filter(b=>b.o===o&&b.t==='K').length;
@@ -641,7 +661,7 @@ ai=function(o){strategicAI(o)};
 const legacyStep=step;step=function(){legacyStep();updateBattles();advancedEconomy();if(tick%40===0){for(let o=0;o<nat.length;o++)recalcLogistics(o);lastLogisticsTick=tick}computeArmySupply();roadSupplyBonus();processEvents();updateVictory();if(tick%20===0){for(let i=0;i<diplomacy.length;i++)for(let j=0;j<diplomacy.length;j++){const r=rel(i,j);if(r){if(r.napUntil&&r.napUntil<=tick)r.napUntil=0;if(r.tradeUntil&&r.tradeUntil<=tick)r.tradeUntil=0}}}};
 function paintLogistics(){if(!own||!logMaps.length)return;const canvas=window.__logCanvas||(window.__logCanvas=mk(W,H)),ctx=canvas.getContext('2d'),im=ctx.createImageData(W,H),d=im.data,map=logMaps[localPlayer],n=nat[localPlayer],ratio=n?.supplyRatio||0;for(let i=0;i<N;i++){const k=i*4;if(own[i]!==localPlayer){d[k+3]=0;continue}const v=map?.[i]??Infinity;let c;if(!Number.isFinite(v)||v>100||ratio<.18)c=[110,20,27,145];else if(v>48||ratio<.55)c=[224,165,35,125];else c=[35,180,92,105];if(bridgeOwner[i]===localPlayer)c=[44,155,210,170];d[k]=c[0];d[k+1]=c[1];d[k+2]=c[2];d[k+3]=c[3]}ctx.putImageData(im,0,0);window.__logImage=canvas}
 function logisticsInfo(a){if(!a)return'';const dist=a.supplyDist,level=Math.round((a.supplyLevel||0)*100),rations=Math.round(a.rations||0),need=(a.foodNeed||0)*10;const endurance=need>0?Math.round(rations/need):999;return `<b>Hậu cần quân đoàn</b><div class="kv"><span>Quân số</span><b>${Math.round(a.n)}</b></div><div class="kv"><span>Biên chế</span><b>${unitTotal(a.units||{inf:a.n})} đơn vị</b></div><div class="kv"><span>Tiếp tế</span><b class="${level>70?'good':level>35?'warn':'bad'}">${level}%</b></div><div class="kv"><span>Kho quân nhu</span><b>${rations}</b></div><div class="kv"><span>Nhu cầu / giây</span><b>${need.toFixed(1)}</b></div><div class="kv"><span>Khoảng cách nguồn</span><b>${Number.isFinite(dist)?dist.toFixed(1)+' ô':'Bị cắt'}</b></div><div class="kv"><span>Cầm cự ước tính</span><b>${endurance===999?'Đang được cấp':endurance+' giây'}</b></div><div class="kv"><span>Tinh thần</span><b>${Math.round(a.morale||0)}%</b></div><div class="muted">${level<35?'Đứt hoặc thiếu tuyến tiếp tế. Hãy rút về vùng kiểm soát, mở đường hoặc gửi đoàn xe hậu cần.':'Tuyến tiếp tế hiện có thể hoạt động.'}</div>`}
-function updateInspect(){const el=$('inspect');if(!el)return;if(sel&&armies.includes(sel)){el.innerHTML=logisticsInfo(sel);const battle=battles.find(b=>b.id===sel.battleId);if(battle)el.innerHTML+='<div class="kv"><span>Giao chiến</span><b>Còn '+Math.max(0,(battle.duration-(tick-battle.startedAt))/10).toFixed(1)+' giây</b></div>';return}if(sel&&bs.includes(sel)){const b=sel,siege=sieges.find(v=>v.targetId===b.id);el.innerHTML=`<b>${B[b.t]?.[0]||'Công trình'}</b><div class="kv"><span>Cấp</span><b>${b.l}</b></div><div class="kv"><span>Quốc gia</span><b>${NN[b.o]}</b></div><div class="kv"><span>Quân đồn trú</span><b>${Math.round(b.g||0)}</b></div><div class="kv"><span>Độ bền</span><b>${Math.ceil(b.hp||0)} / ${structureMaxHp(b)}</b></div>${siege?'<div class="kv"><span>Trạng thái</span><b class="bad">Đang bị công thành</b></div>':''}`;return}const n=nat?.[localPlayer];if(n){el.innerHTML=`<b>${NN[localPlayer]} · Hậu cần quốc gia</b><div class="kv"><span>Năng lực / nhu cầu</span><b>${Math.round(n.logistics||0)} / ${Math.round(n.demand||0)}</b></div><div class="kv"><span>Lương thực</span><b>${Math.round(n.food)} · ${(n.foodProd-n.foodUse>=0?'+':'')+(n.foodProd-n.foodUse).toFixed(1)}/giây</b></div><div class="kv"><span>Tiếp tế tổng</span><b>${Math.round((n.supplyRatio||0)*100)}%</b></div>`}else el.innerHTML=''}
+function updateInspect(){const el=$('inspect');if(!el)return;if(sel&&armies.includes(sel)){el.innerHTML=logisticsInfo(sel);const battle=battles.find(b=>b.id===sel.battleId);if(battle)el.innerHTML+='<div class="kv"><span>Giao chiến</span><b>Còn '+Math.max(0,(battle.duration-(tick-battle.startedAt))/10).toFixed(1)+' giây</b></div>';return}if(sel&&bs.includes(sel)){const b=sel,siege=sieges.find(v=>v.targetId===b.id);el.innerHTML=`<b>${B[b.t]?.[0]||'Công trình'}${b.t==='G'?' · đoạn 4 ô':''}</b><div class="kv"><span>Cấp</span><b>${b.l}</b></div><div class="kv"><span>Quốc gia</span><b>${NN[b.o]}</b></div><div class="kv"><span>Quân đồn trú</span><b>${Math.round(b.g||0)}</b></div><div class="kv"><span>Độ bền</span><b>${Math.ceil(b.hp||0)} / ${structureMaxHp(b)}</b></div>${siege?'<div class="kv"><span>Trạng thái</span><b class="bad">Đang bị công thành</b></div>':''}`;return}const n=nat?.[localPlayer];if(n){el.innerHTML=`<b>${NN[localPlayer]} · Hậu cần quốc gia</b><div class="kv"><span>Năng lực / nhu cầu</span><b>${Math.round(n.logistics||0)} / ${Math.round(n.demand||0)}</b></div><div class="kv"><span>Lương thực</span><b>${Math.round(n.food)} · ${(n.foodProd-n.foodUse>=0?'+':'')+(n.foodProd-n.foodUse).toFixed(1)}/giây</b></div><div class="kv"><span>Tiếp tế tổng</span><b>${Math.round((n.supplyRatio||0)*100)}%</b></div>`}else el.innerHTML=''}
 function receiveOfferResponse(from,to,accepted){const i=pendingOffers.findIndex(o=>o.from===from&&o.to===to);if(i<0)return;const o=pendingOffers.splice(i,1)[0];if(accepted)applyTreaty(o.from,o.to,o.type,o.payload);else rel(o.from,o.to).trust=Math.max(0,rel(o.from,o.to).trust-3);broadcastState()}
 
 // ===== Chơi mạng 2–5 người: host mô phỏng, client gửi lệnh và nhận trạng thái =====
@@ -672,7 +692,15 @@ g.textAlign='center';g.textBaseline='middle';
 if(mode=='play'){g.drawImage(fc,0,0,W,H);g.imageSmoothingEnabled=false;g.drawImage(ov,0,0,W,H);g.imageSmoothingEnabled=true;if(logisticsView&&window.__logImage)g.drawImage(window.__logImage,0,0,W,H);
 for(const i of roadCells){const x=i%W,y=i/W|0;g.fillStyle=roadOwner[i]===localPlayer?'#e9d49a':'#817b6b';g.fillRect(x-.45,y-.45,.9,.9)}for(const i of bridgeCells){const x=i%W,y=i/W|0;g.fillStyle='#b88a59';g.fillRect(x-.65,y-.65,1.3,1.3)}
 for(const b of bs)if(b.t==='G'&&b.cells?.length>1){g.save();g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(b.cells[0]%W,b.cells[0]/W|0);for(let k=1;k<b.cells.length;k++)g.lineTo(b.cells[k]%W,b.cells[k]/W|0);g.strokeStyle='#302a24';g.lineWidth=3.4/z;g.stroke();g.strokeStyle=NC[b.o];g.lineWidth=1.35/z;g.stroke();g.restore()}if(wallDraft){g.save();g.strokeStyle='#fff1b0';g.lineWidth=1.5/z;g.setLineDash([2/z,2/z]);g.beginPath();g.arc(wallDraft.x,wallDraft.y,3.5,0,Math.PI*2);g.stroke();g.setLineDash([]);g.restore()}
-for(const b of bs){if(b.t=='F')continue;icon(b.x,b.y,()=>{g.fillStyle=NC[b.o];g.beginPath();g.arc(0,0,3.2,0,7);g.fill();g.fillStyle='#fff';g.font='5px serif';g.fillText(b.t=='T'&&b.l>1?'🏰':B[b.t][1],0,0);if(b.g>=1)g.fillText(b.g|0,0,6);g.fillStyle=b.hp/structureMaxHp(b)>.55?'#4c3':b.hp/structureMaxHp(b)>.25?'#f0b340':'#e33';g.fillRect(-4,-6,8*Math.max(0,b.hp)/structureMaxHp(b),1);if(sieges.some(v=>v.targetId===b.id)){g.font='bold 4px serif';g.fillStyle='#ffb36b';g.fillText('CÔNG THÀNH',0,8)}if(b==sel){g.strokeStyle='#fff';g.lineWidth=.8;g.strokeRect(-5,-5,10,10)}})}
+for(const b of bs){
+ if(b.t==='F')continue;
+ if(b.t==='G'){
+  const ratio=Math.max(0,Math.min(1,b.hp/structureMaxHp(b)));
+  icon(b.x,b.y,()=>{g.fillStyle='#201b16';g.fillRect(-1.08,-.48,2.16,.4);g.fillStyle=ratio>.55?'#4c3':ratio>.25?'#f0b340':'#e33';g.fillRect(-1.04,-.45,2.08*ratio,.34);if(sieges.some(v=>v.targetId===b.id)){g.fillStyle='#ffb36b';g.font='bold 3px serif';g.fillText('⚔',0,-.9)}if(b===sel){g.strokeStyle='#fff';g.lineWidth=.35;g.strokeRect(-1.15,-1.15,2.3,2.3)}});
+  continue;
+ }
+ icon(b.x,b.y,()=>{g.fillStyle=NC[b.o];g.beginPath();g.arc(0,0,3.2,0,7);g.fill();g.fillStyle='#fff';g.font='5px serif';g.fillText(b.t=='T'&&b.l>1?'🏰':B[b.t][1],0,0);if(b.g>=1)g.fillText(b.g|0,0,6);g.fillStyle=b.hp/structureMaxHp(b)>.55?'#4c3':b.hp/structureMaxHp(b)>.25?'#f0b340':'#e33';g.fillRect(-4,-6,8*Math.max(0,b.hp)/structureMaxHp(b),1);if(sieges.some(v=>v.targetId===b.id)){g.font='bold 4px serif';g.fillStyle='#ffb36b';g.fillText('CÔNG THÀNH',0,8)}if(b==sel){g.strokeStyle='#fff';g.lineWidth=.8;g.strokeRect(-5,-5,10,10)}});
+}
 for(const a of armies){if(a.path.length){g.strokeStyle=NC[a.o];g.lineWidth=1.5/z;g.setLineDash([6/z,4/z]);g.beginPath();g.moveTo(a.x,a.y);a.path.forEach(i=>g.lineTo(i%W,i/W|0));g.stroke();g.setLineDash([])}
 if(logisticsView&&a===sel&&Number.isFinite(a.supplyDist)&&a.supplySource>=0){g.strokeStyle='#d9f4a8';g.lineWidth=1/z;g.setLineDash([3/z,3/z]);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(a.supplySource%W,a.supplySource/W|0);g.stroke();g.setLineDash([])}icon(a.x,a.y,()=>{g.font='bold 5px serif';g.fillStyle=a.sup<.75?'#8a3b00':'#000b';g.fillRect(-9,-3,18,6);g.lineWidth=.8;g.strokeStyle=a==sel?'#fff':NC[a.o];g.strokeRect(-9,-3,18,6);g.fillStyle='#fff';g.fillText((a.o===localPlayer?'⚔':'♟')+(a.n|0),0,0)})}
 for(const battle of battles){
@@ -742,7 +770,7 @@ else if(c&&!(sel&&armies.includes(sel))){if(c.g*pct/100<10){sel=null;say('Công 
 else if(!pass(i))say(ter[i]==5?'Núi tuyết không thể vượt qua.':'Quân bộ không đi được trên biển. Hãy dùng Vận tải biển.');
 else if(sel&&armies.includes(sel)){if(net.role==='client')sendNetworkAction('order',{id:sel.id,x:Math.round(sel.x),y:Math.round(sel.y),i});else order(sel,i);sel=null}
 else if(sel&&bs.includes(sel)&&sel.o==localPlayer){if(net.role==='client')sendNetworkAction('raise',{camp:sel.i,i});else raise(localPlayer,i,sel);sel=null}else{sel=null;if(own[i]>=0&&own[i]!==localPlayer)openDiplomacy(own[i]);else say('Hãy nhấn vào quân đoàn, doanh trại hoặc thủ đô có quân trước khi điều quân.')}}
-else if(tool=='up'){const b=bs.find(b=>b.o==localPlayer&&b.t!='F'&&structureDistance(b,p.x,p.y)<hit(12))||bs.find(b=>b.o==localPlayer&&b.t=='F'&&b.cells.includes(i));b?(sel=b,net.role==='client'?sendNetworkAction('upgrade',{i:b.i}):upgrade(b)):say('Nhấn vào công trình của bạn.')}
+else if(tool=='up'){const b=bs.find(b=>b.o===localPlayer&&b.t==='G'&&b.cells?.includes(i))||bs.find(b=>b.o==localPlayer&&b.t!='F'&&b.t!=='G'&&structureDistance(b,p.x,p.y)<hit(12))||bs.find(b=>b.o==localPlayer&&b.t=='F'&&b.cells.includes(i));b?(sel=b,net.role==='client'?sendNetworkAction('upgrade',{i:b.i}):upgrade(b)):say('Nhấn vào công trình của bạn.')}
 else if(tool==='G'){if(!wallDraft){if(own[i]!==localPlayer||ter[i]===0||ter[i]===5)return say('Điểm đầu Trường thành phải nằm trên đất có thể xây của bạn.');wallDraft={i,x:p.x,y:p.y};say('Đã chọn điểm đầu Trường thành. Nhấn điểm thứ hai để hoàn thành đoạn tường.')}else{const start=wallDraft.i;wallDraft=null;const ok=net.role==='client'?sendNetworkAction('buildWall',{start,end:i}):buildGreatWall(localPlayer,start,i);if(ok){say(net.role==='client'?'Đã gửi lệnh xây Trường thành.':'Đã xây Trường thành.');tool='atk';ui()}else ui()}}
 else if(tool=='F')drag={farm:1,x:p.x,y:p.y,cx:p.x,cy:p.y};else if(net.role==='client'?sendNetworkAction('build',{tool,i}):build(localPlayer,tool,i)){say(net.role==='client'?'Đã gửi lệnh xây '+B[tool][0]+'.':'Đã xây '+B[tool][0]);tool='atk';ui()}};
 const move=e=>{if(!drag)return;const p=pos(e);if(drag.pan){ox+=p.px-drag.px;oy+=p.py-drag.py;drag.px=p.px;drag.py=p.py}else if(drag.paint)dab(p.x,p.y);else{drag.cx=p.x;drag.cy=p.y}};
