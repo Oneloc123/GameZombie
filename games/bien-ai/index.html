@@ -593,13 +593,11 @@ if(wars.length){
   ratio:nationPower(e)/Math.max(1,myPower),
   score:contacts[e]*4+Math.max(0,1.7-nationPower(e)/Math.max(1,myPower))*15+R()*2
  })).sort((a,b)=>b.score-a.score);
- const idle=armies.filter(a=>a.o===o&&a.n>18&&a.path.length===0&&!a.battleId&&(a.supplyLevel??1)>.24)
-  .sort((a,b)=>((b.supplyLevel??1)*1.2+Math.min(1,b.n/100))-((a.supplyLevel??1)*1.2+Math.min(1,a.n/100)));
- const attackLimit=hard?3:normal?2:1;
- const attackRange=Math.max(120,Math.min(240,W*1.2));
+ const idle=armies.filter(a=>a.o===o&&a.n>8&&a.path.length===0&&!a.battleId&&!a.siegeId)
+  .sort((a,b)=>(Math.min(1,b.n/100)*2+(b.supplyLevel??0))-(Math.min(1,a.n/100)*2+(a.supplyLevel??0)));
+ const attackRange=Math.hypot(W,H)+80;
  let attacks=0;
  for(const a of idle){
-  if(attacks>=attackLimit)break;
   const start=(a.y|0)*W+(a.x|0);
   for(const targetNation of priorities){
    const target=aiAttackTarget(o,targetNation.e,a);
@@ -607,18 +605,23 @@ if(wars.length){
    if(order(a,target.i)){attacks++;break}
   }
  }
- const recruitEvery=hard?28:normal?42:60;
- if(aiCanMobilize(o)&&tick-(state.lastRecruit??-9999)>=recruitEvery){
-  const readyCamps=camps(o).filter(c=>c.g>buildingTroopCap(c)*(hard?.48:normal?.62:.8)).sort((a,b)=>b.g-a.g);
+ const recruitEvery=hard?12:normal?16:22;
+ if(tick-(state.lastRecruit??-9999)>=recruitEvery){
+  const readyCamps=camps(o).filter(c=>c.g>=40).sort((a,b)=>b.g-a.g);
   let recruited=false;
   for(const camp of readyCamps){
-   for(const targetNation of priorities){
-    const target=aiAttackTarget(o,targetNation.e,camp),start=(camp.y|0)*W+(camp.x|0);
-    if(!target||dist(camp.x,camp.y,target.x,target.y)>attackRange||!route(start,target.i,o))continue;
-    if(raise(o,target.i,camp)){state.lastRecruit=tick;recruited=true;break}
+   let waves=0;
+   while(camp.g>=40&&waves<(hard?6:normal?4:3)){
+    let sent=false;
+    for(const targetNation of priorities){
+     const target=aiAttackTarget(o,targetNation.e,camp),start=(camp.y|0)*W+(camp.x|0);
+     if(!target||dist(camp.x,camp.y,target.x,target.y)>attackRange||!route(start,target.i,o))continue;
+     if(raise(o,target.i,camp)){state.lastRecruit=tick;recruited=true;sent=true;waves++;break}
+    }
+    if(!sent)break;
    }
-   if(recruited)break;
   }
+  if(recruited)state.lastRecruit=tick;
  }
  const capital=bs.find(b=>b.o===o&&b.t==='C');
  const intruder=capital?armies.filter(a=>wars.includes(a.o)&&!a.battleId&&dist(a.x,a.y,capital.x,capital.y)<65)
