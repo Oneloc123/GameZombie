@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111711">
+<title>Biên Ải — Đang tải game</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#101711;color:#eff6e9;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px}.box{max-width:560px;text-align:center;border:1px solid #41533a;border-radius:22px;padding:32px;background:#182119;box-shadow:0 20px 70px #0005}h1{margin:0 0 12px;color:#e5c783;font-size:clamp(28px,6vw,42px)}p{line-height:1.7;color:#c2cfbf}.spinner{width:34px;height:34px;border:3px solid #3b4b38;border-top-color:#d5ef8b;border-radius:50%;margin:22px auto;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}a{color:#e5c783}.error .spinner{display:none}button{display:none;border:0;border-radius:10px;background:#d5ef8b;color:#172015;padding:11px 16px;font:inherit;font-weight:800;cursor:pointer}
+</style>
+</head>
+<body>
+<main class="box" id="box">
+<h1>Biên Ải</h1>
+<p id="status">Đang chuẩn bị chiến trường…</p>
+<div class="spinner" aria-hidden="true"></div>
+<button id="retry" type="button">Thử tải lại</button>
+</main>
+<script>
+(async function loadGame(){
+  const box=document.getElementById('box');
+  const status=document.getElementById('status');
+  const retry=document.getElementById('retry');
+  retry.style.display='none';
+  box.classList.remove('error');
+  status.textContent='Đang tải dữ liệu trò chơi…';
+  try{
+    if(!('DecompressionStream' in window)) throw new Error('Trình duyệt không hỗ trợ giải nén gzip.');
+    const files=[
+      './game-part-01.b64','./game-part-02.b64','./game-part-03.b64','./game-part-04.b64',
+      './game-part-05.b64','./game-part-06.b64','./game-part-07.b64','./game-part-08.b64',
+      './game-part-09.b64','./game-part-10.b64','./game-part-11.b64','./game-part-12.b64'
+    ];
+    const parts=await Promise.all(files.map(async path=>{
+      const response=await fetch(path,{cache:'force-cache'});
+      if(!response.ok) throw new Error('Không thể tải dữ liệu: '+path);
+      return (await response.text()).trim();
+    }));
+    const binary=atob(parts.join(''));
+    const bytes=new Uint8Array(binary.length);
+    for(let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
+    const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const html=await new Response(stream).text();
+    if(!html.includes('<html')||!html.includes('</html>')) throw new Error('Dữ liệu trò chơi không hoàn chỉnh.');
+    document.open();
+    document.write(html);
+    document.close();
+  }catch(error){
+    box.classList.add('error');
+    status.textContent='Chưa thể tải game. Hãy kiểm tra kết nối mạng rồi thử lại. ('+(error&&error.message?error.message:'Lỗi không xác định')+')';
+    retry.style.display='inline-block';
+  }
+})();
+document.getElementById('retry').addEventListener('click',()=>location.reload());
+</script>
+</body>
+</html>

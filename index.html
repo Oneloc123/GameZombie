@@ -1,225 +1,40 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="vi">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b1112">
-<title>DEAD SIGNAL — Zombie Co-op</title>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101711">
+<meta name="description" content="Chọn một trong hai trò chơi trình duyệt: DEAD SIGNAL zombie co-op hoặc Biên Ải chiến lược trung cổ.">
+<title>Game Hub — Chọn trò chơi</title>
 <style>
-:root{--bg:#0b1112;--panel:#121b1c;--panel2:#192425;--line:#2b3a39;--text:#eaf2ed;--muted:#8ca09a;--green:#b9f566;--green2:#79c842;--red:#ff5b59;--amber:#f7bb57;--blue:#76d7ff}
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at top,#1a2927 0,#0b1112 56%);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}body{min-height:100vh}.app{max-width:1500px;margin:auto;padding:18px clamp(10px,2vw,28px) 28px}.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}.brand{display:flex;align-items:center;gap:12px}.brand-mark{width:46px;height:46px;border-radius:14px;background:var(--green);display:grid;place-items:center;color:#14200d;box-shadow:0 0 24px #a5e95a28}.brand-mark svg{width:27px;height:27px}.brand h1{font-size:20px;line-height:1.1;letter-spacing:.12em;margin:0;font-weight:950}.brand p{margin:5px 0 0;color:var(--muted);font-size:10px;letter-spacing:.22em;font-weight:800}.status{display:inline-flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--line);border-radius:999px;background:#111a1a;color:#c9d8d1;font-size:12px;font-weight:800;white-space:nowrap}.status-dot{height:8px;width:8px;border-radius:50%;background:#87918e;box-shadow:0 0 0 4px #87918e16}.status.ok .status-dot{background:var(--green);box-shadow:0 0 0 4px #b9f56618}.status.bad .status-dot{background:var(--red);box-shadow:0 0 0 4px #ff5b5918}.intro{display:flex;justify-content:space-between;align-items:end;gap:20px;margin:8px 0 16px}.eyebrow{font-size:10px;letter-spacing:.22em;color:var(--green);font-weight:900;text-transform:uppercase}.intro h2{margin:6px 0 5px;font-size:clamp(25px,3vw,38px);line-height:1.03;letter-spacing:-.04em}.intro p{margin:0;color:var(--muted);font-size:13px;line-height:1.6;max-width:760px}.tag{border:1px solid #3b5045;background:#14211b;border-radius:10px;padding:9px 12px;color:#c8e9ae;font-size:11px;font-weight:900;letter-spacing:.1em;white-space:nowrap}.setup-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(290px,.75fr);gap:12px;margin-bottom:14px}.panel{background:linear-gradient(145deg,#152020f2,#101818f2);border:1px solid var(--line);border-radius:17px;box-shadow:0 15px 45px #00000019}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 17px 0}.panel-title{font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:900}.panel-sub{color:var(--muted);font-size:11px}.panel-body{padding:14px 17px 17px}.row{display:flex;gap:9px;align-items:center}.field{width:100%;background:#0b1313;border:1px solid #324341;border-radius:10px;color:var(--text);padding:12px 13px;font:inherit;font-size:13px;min-width:0;outline:none}.field:focus{border-color:var(--green);box-shadow:0 0 0 3px #b9f56614}.btn{border:1px solid transparent;border-radius:10px;padding:11px 14px;font:inherit;font-size:12px;font-weight:900;cursor:pointer;transition:transform .12s,background .12s,border-color .12s;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:7px}.btn:active{transform:translateY(1px)}.btn:disabled{opacity:.35;cursor:not-allowed}.btn-primary{background:var(--green);color:#15210e}.btn-primary:hover:not(:disabled){background:#d0ff8a}.btn-secondary{background:#202e2d;border-color:#354745;color:#e3ede7}.btn-secondary:hover:not(:disabled){background:#2a3b39}.btn-quiet{background:transparent;border-color:#334442;color:#b6c6bf}.btn-danger{background:#3a1e1e;border-color:#643332;color:#ffaaa5}.helper{font-size:11px;line-height:1.6;color:var(--muted);margin:10px 0 0}.connection-code{padding:10px 11px;border:1px dashed #57774a;border-radius:10px;background:#142017;color:#d5ffb1;font:800 13px ui-monospace,monospace;word-break:break-all;min-height:39px}.hidden{display:none!important}.main-grid{display:grid;grid-template-columns:minmax(0,1fr) 306px;gap:14px;align-items:start}.game-card{overflow:hidden}.game-topline{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 15px;background:#141f1f;border-bottom:1px solid var(--line)}.game-title{font-size:11px;font-weight:900;letter-spacing:.12em}.game-title span{color:var(--green)}.game-meta{display:flex;gap:7px;align-items:center;flex-wrap:wrap;justify-content:end}.pill{border:1px solid #344340;border-radius:7px;background:#101919;padding:6px 8px;font-size:10px;font-weight:900;color:#b5c5bd}.pill b{color:var(--green)}.canvas-wrap{position:relative;background:#101918;line-height:0}.game-canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none;outline:none}.canvas-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;background:linear-gradient(90deg,#07100fbb,#07100f88);padding:20px;line-height:1.4}.overlay-card{max-width:440px;border:1px solid #3f514b;background:#0c1514ed;border-radius:18px;padding:26px 28px;box-shadow:0 16px 60px #0008}.overlay-symbol{font-size:32px;margin-bottom:8px}.overlay-card h3{font-size:23px;margin:0 0 9px;letter-spacing:-.03em}.overlay-card p{color:#9eb0a8;font-size:12px;line-height:1.7;margin:0}.overlay-card .small-tag{display:inline-block;margin-top:14px;font-size:10px;letter-spacing:.15em;color:var(--green);font-weight:900}.game-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-top:1px solid var(--line);background:#111a1a}.controls-hint{font-size:11px;color:#9bada5;line-height:1.5}.controls-hint b{color:#e5f0e9}.game-footer-actions{display:flex;gap:7px}.game-footer-actions .btn{padding:8px 10px;font-size:10px}.side-stack{display:flex;flex-direction:column;gap:12px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:13px}.stat{background:#0e1717;border:1px solid #293937;border-radius:12px;padding:12px}.stat-label{font-size:9px;color:#869c93;letter-spacing:.16em;font-weight:900;text-transform:uppercase}.stat-value{font-size:25px;line-height:1.15;font-weight:950;margin-top:6px}.stat-value.green{color:var(--green)}.stat-value.red{color:#ff7771}.player-list{display:flex;flex-direction:column;gap:8px}.player-card{display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #283936;border-radius:10px;background:#0f1717}.avatar{width:29px;height:29px;border-radius:9px;display:grid;place-items:center;font-size:12px;font-weight:950;color:#101916;flex:0 0 auto}.player-info{min-width:0;flex:1}.player-name{font-size:12px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.player-detail{font-size:10px;color:var(--muted);margin-top:3px}.player-hp{height:4px;background:#2d3431;border-radius:99px;margin-top:6px;overflow:hidden}.player-hp span{display:block;height:100%;background:var(--green);border-radius:99px}.host-badge{font-size:8px;color:#b9f566;border:1px solid #526b3c;padding:3px 4px;border-radius:5px;font-weight:900}.chat-body{padding:0 13px 13px}.chat-messages{height:173px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:12px 1px;scrollbar-width:thin;scrollbar-color:#40544c transparent}.chat-message{font-size:11px;line-height:1.5;color:#d0ddd5;overflow-wrap:anywhere}.chat-message .sender{color:var(--green);font-weight:900;margin-right:5px}.chat-message.system{color:#82968b;font-style:italic}.chat-form{display:flex;gap:7px}.chat-form .field{padding:9px 10px;font-size:11px}.chat-form .btn{padding:8px 11px}.voice-actions{display:flex;gap:8px;flex-wrap:wrap}.voice-actions .btn{flex:1}.voice-peer-list{display:flex;flex-direction:column;gap:7px;margin-top:10px}.voice-peer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid #293937;border-radius:9px;background:#0e1717;font-size:11px}.voice-peer-name{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.voice-peer-status{color:#91a59b;font-size:10px;white-space:nowrap}.voice-peer-status.live{color:var(--green)}.voice-audio-container{position:absolute;width:1px;height:1px;overflow:hidden;left:-10000px;top:auto}.voice-state-pill{border:1px solid #344340;border-radius:7px;background:#101919;padding:6px 8px;font-size:10px;font-weight:900;color:#b5c5bd}.voice-state-pill.live{color:var(--green);border-color:#526b3c}.small-label{display:block;color:#8ca09a;font-size:9px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;margin-bottom:7px}.footnote{color:#70837b;font-size:10px;line-height:1.7;margin:16px 2px 0}.footnote a{color:#c1ec98;text-decoration:none}.touch-controls{display:none;justify-content:space-between;align-items:center;padding:10px 14px;background:#101818;border-top:1px solid var(--line)}.joystick{position:relative;width:104px;height:104px;user-select:none;-webkit-user-select:none;border:1px solid #4d5d54;border-radius:50%;background:#a9c5b411;touch-action:none}.joystick:before{content:"";position:absolute;inset:28px;border:1px solid #ffffff15;border-radius:50%}.joystick-knob{position:absolute;width:42px;height:42px;border-radius:50%;left:30px;top:30px;background:#b9f566d6;border:2px solid #e5ffbd;box-shadow:0 4px 14px #0006;pointer-events:none}.fire-btn{width:87px;height:87px;user-select:none;-webkit-user-select:none;border-radius:50%;background:#862f2d;border:2px solid #f36c61;color:#fff;font-weight:950;font-size:12px;letter-spacing:.1em;box-shadow:0 5px 0 #481c1b;touch-action:none}.fire-btn:active,.fire-btn.active{transform:translateY(3px);box-shadow:0 2px 0 #481c1b;background:#b83f37}.muted{color:var(--muted)}.bottom-line{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:10px}.network-note{font-size:10px;color:#9aaca3;line-height:1.6}.link-line{display:flex;align-items:center;gap:8px;margin-top:9px}.link-line .field{font-size:10px;font-family:ui-monospace,monospace}.kbd{display:inline-block;padding:2px 5px;border-radius:5px;background:#263331;border:1px solid #40514a;color:#e2eee5;font-size:9px;font-weight:900;margin:0 1px}.copy-ok{color:var(--green);font-size:10px;font-weight:800;margin-left:3px}
-.level-up-overlay{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:18px;background:#030908df;backdrop-filter:blur(5px);line-height:1.4}.level-up-card{width:min(780px,100%);max-height:100%;overflow:auto;border:1px solid #5c754b;border-radius:18px;background:linear-gradient(145deg,#17231e,#0b1312);padding:22px;box-shadow:0 20px 70px #000b}.level-up-kicker{font-size:10px;letter-spacing:.2em;color:var(--green);font-weight:950}.level-up-card h3{font-size:clamp(22px,3vw,32px);margin:7px 0}.level-up-status{font-size:12px;color:#aebfb5;line-height:1.6}.level-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:17px}.level-option{min-height:145px;padding:15px;border:1px solid #3a5143;border-radius:13px;background:#101b17;color:var(--text);text-align:left;cursor:pointer;transition:border-color .15s,background .15s,transform .15s}.level-option:hover{border-color:var(--green);background:#19291e;transform:translateY(-2px)}.level-option:disabled{opacity:.55;cursor:wait;transform:none}.level-option-kind{display:inline-block;margin-bottom:10px;color:var(--green);font-size:9px;font-weight:950;letter-spacing:.13em;text-transform:uppercase}.level-option strong{display:block;font-size:16px;margin-bottom:6px}.level-option small{display:block;color:#9eafa5;font-size:11px;line-height:1.5}.supply-list{display:flex;flex-direction:column;gap:8px}.supply-item{display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #2b3d37;border-radius:10px;background:#0e1715}.supply-item-info{flex:1;min-width:0}.supply-item-name{font-size:11px;font-weight:900}.supply-item-desc{font-size:9px;color:var(--muted);margin-top:3px}.supply-count{font-size:12px;color:var(--green);font-weight:950}.supply-item .btn{padding:7px 9px;font-size:10px}.supply-hint{font-size:10px;color:var(--muted);line-height:1.55;margin:9px 0 0}.dash-btn{margin-top:5px;padding:6px 15px;border-radius:8px;background:#263b32;border:1px solid #91c65b;color:#d9ffc3;font-weight:950;font-size:9px;letter-spacing:.08em;touch-action:none}.dash-btn.active{background:#466a35;border-color:#d0ff8a}
-@media(max-width:760px){.level-up-card{padding:16px}.level-options{grid-template-columns:1fr;gap:8px}.level-option{min-height:0;padding:12px}.level-option strong{font-size:14px}.level-up-overlay{padding:9px}}
-@media(max-width:1000px){.main-grid{grid-template-columns:minmax(0,1fr) 275px}.setup-grid{grid-template-columns:1fr}.intro{align-items:start}.tag{display:none}}
-@media(max-width:760px){.app{padding:12px 10px 20px}.topbar{margin-bottom:14px}.brand-mark{width:39px;height:39px}.brand h1{font-size:17px}.brand p{font-size:8px}.status{font-size:10px;padding:7px 9px}.intro{display:block;margin-bottom:12px}.intro h2{font-size:28px}.intro p{font-size:12px}.main-grid{grid-template-columns:1fr}.side-stack{display:grid;grid-template-columns:1fr}.panel-head{padding:13px 13px 0}.panel-body{padding:12px 13px 14px}.game-topline{padding:10px}.game-title{font-size:10px}.pill{padding:5px 6px;font-size:9px}.game-footer{align-items:flex-start}.controls-hint{font-size:10px}.game-footer-actions{flex-direction:column}.game-footer-actions .btn{font-size:9px}.touch-controls{display:flex}.stats{grid-template-columns:repeat(4,1fr);padding:9px;gap:6px}.stat{padding:8px}.stat-label{font-size:8px;letter-spacing:.06em}.stat-value{font-size:19px}.chat-messages{height:130px}.setup-grid .row{flex-wrap:wrap}.setup-grid .row .field{flex:1 1 100%}.setup-grid .row .btn{flex:1}.overlay-card{padding:19px}.overlay-card h3{font-size:20px}}
-@media(max-width:400px){.brand h1{font-size:14px}.brand p{letter-spacing:.12em}.status{max-width:120px;overflow:hidden}.stats{grid-template-columns:repeat(2,1fr)}.game-footer{display:block}.game-footer-actions{flex-direction:row;margin-top:8px}.game-footer-actions .btn{flex:1}}
-
-/* Sảnh và trận là 2 màn hình riêng, không cuộn trang */
-html,body{height:100%;overflow:hidden;overscroll-behavior:none}body{min-height:0}
-.app{height:100vh;height:100dvh;padding:14px 20px;display:grid;grid-template-columns:1.15fr 1fr 1fr;grid-template-rows:auto auto minmax(0,1fr);column-gap:12px}
-.topbar,.intro{grid-column:1/-1;margin-bottom:10px}.intro h2{font-size:26px;margin:4px 0}
-.setup-grid,.main-grid{display:contents}.setup-grid>.panel{min-height:0;overflow:auto}
-.side-stack{min-height:0;overflow:auto;gap:10px}.side-stack>section{flex-shrink:0}.chat-messages{height:clamp(80px,18vh,220px)}
-body:not(.in-match) .game-card,body:not(.in-match) .side-stack>section:nth-child(-n+3),.hud-corner{display:none}
-body.in-match .topbar,body.in-match .intro,body.in-match .setup-grid>.panel,body.in-match .game-footer{display:none}
-.in-match .game-card{position:fixed;inset:0;border:0;border-radius:0;background:#050908}
-.in-match .canvas-wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
-.in-match .game-canvas{width:min(100vw,177.78vh);width:min(100vw,177.78dvh);height:auto}
-.in-match .game-topline{position:absolute;z-index:5;top:8px;left:8px;padding:0;background:none;border:0;pointer-events:none;max-width:calc(100% - 270px)}.in-match .game-title{display:none}
-.in-match .touch-controls{position:absolute;z-index:6;left:0;right:0;bottom:0;background:none;border:0}
-.in-match .hud-corner{display:flex;gap:6px;position:fixed;z-index:30;top:8px;right:8px}.hud-corner .btn{background:#0c1514d9;border-color:#354745;color:#eaf2ed;padding:9px 12px}
-.in-match .level-up-overlay{position:fixed;z-index:20;padding-top:56px}
-.in-match .side-stack{position:fixed;z-index:25;top:56px;right:8px;bottom:8px;width:min(320px,calc(100vw - 16px));display:none}.in-match.drawer .side-stack{display:flex}
-.level-option:disabled{cursor:not-allowed}.lock-note{grid-column:1/-1;text-align:center;color:var(--amber);font-weight:900;font-size:13px}
-@media(max-width:900px){body:not(.in-match) .app{display:block;overflow:auto}body:not(.in-match) .app .panel{margin-bottom:10px}}
-.in-match .game-canvas{width:100vw;height:100vh;height:100dvh;aspect-ratio:auto}
-.in-match .touch-controls{pointer-events:none;justify-content:flex-end;gap:10px;padding:10px 12px calc(14px + env(safe-area-inset-bottom))}
-.touch-controls>div,.touch-controls .fire-btn{display:none}.touch-controls .quick{display:flex;gap:10px;pointer-events:auto}.quick .dash-btn,#mobileDashBtn{min-width:58px;min-height:48px;margin:0;font-size:12px}
-@media(pointer:coarse){.in-match .touch-controls{display:flex}}
-#rotate{display:none;position:fixed;inset:0;z-index:100;background:#0b1112;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:30px}#rotate div{font-size:56px}
-@media(pointer:coarse){body:not(.in-match) .app{display:block;overflow:auto}body:not(.in-match) .app .panel{margin-bottom:10px}}
-.mobile-fullscreen-gate #rotate{display:flex}
-@media (orientation:landscape) and (pointer:coarse){
-  body:not(.in-match) .app{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);gap:8px;height:100dvh;overflow:hidden;padding:8px 10px}
-  body:not(.in-match) .app .panel{margin-bottom:0;min-height:0}
-  body:not(.in-match) .topbar,body:not(.in-match) .intro{grid-column:1/-1;margin-bottom:0}
-  body:not(.in-match) .topbar{gap:8px}
-  body:not(.in-match) .intro h2{font-size:21px}
-  body:not(.in-match) .intro p{display:none}
-  body:not(.in-match) .setup-grid>.panel,body:not(.in-match) .side-stack{min-height:0;overflow:auto}
-  body:not(.in-match) .panel-head{padding:10px 11px 0}
-  body:not(.in-match) .panel-body{padding:10px 11px 12px}
-  body:not(.in-match) .side-stack{gap:8px}
-  body:not(.in-match) .footnote{display:none}
-}
-
-/* Modal tham gia phòng và chia sẻ lời mời */
-.dialog-backdrop{position:fixed;inset:0;z-index:150;display:grid;place-items:center;padding:16px;background:#030908e8;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);overflow-y:auto}
-.dialog-backdrop.hidden{display:none!important}
-.dialog-card{position:relative;width:min(480px,100%);max-height:min(90dvh,760px);overflow:auto;padding:25px;border:1px solid #3b5147;border-radius:18px;background:linear-gradient(145deg,#172321,#0b1212);box-shadow:0 24px 90px #000b;color:var(--text)}
-.dialog-card h3{font-size:25px;letter-spacing:-.03em;margin:7px 32px 8px 0}
-.dialog-card p{font-size:12px;line-height:1.7;color:var(--muted);margin:0 0 18px}
-.dialog-eyebrow{font-size:9px;letter-spacing:.2em;font-weight:950;color:var(--green)}
-.dialog-close{position:absolute;top:12px;right:13px;width:34px;height:34px;border:1px solid #344640;border-radius:9px;background:#111b19;color:#dce9e1;font-size:23px;cursor:pointer}
-.dialog-card .field{margin-bottom:2px}
-.dialog-error{font-size:11px;color:#ffaaa5;margin-top:8px;line-height:1.5}
-.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
-.dialog-actions .btn{min-height:42px}
-.room-invite-actions{flex-wrap:wrap}
-.share-copy-row{align-items:stretch}
-.share-copy-row .field{font-size:11px;min-width:0}
-.share-native-btn{width:100%;margin-top:12px}
-.share-divider{display:flex;align-items:center;gap:10px;color:#82958c;font-size:10px;margin:19px 0 12px}
-.share-divider:before,.share-divider:after{content:"";height:1px;background:#2e4039;flex:1}
-.share-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.share-option{display:flex;justify-content:center;align-items:center;min-height:42px;padding:9px;border:1px solid #344740;border-radius:10px;background:#111b19;color:#e6f0e9;font-size:12px;font-weight:850;text-decoration:none}
-.share-option:hover{border-color:var(--green);background:#1b2a21}
-@media(max-width:480px){.dialog-card{padding:22px 17px}.dialog-card h3{font-size:22px}.share-copy-row{flex-wrap:wrap}.share-copy-row .field{flex:1 1 100%}.share-copy-row .btn{width:100%}.dialog-actions .btn{flex:1}}
+:root{color-scheme:dark;--bg:#0b100d;--panel:#131d17;--line:#2c4033;--text:#f2f6ef;--muted:#a9b8aa;--lime:#c7f36b;--gold:#efc778}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 14% 0%,#233628 0,transparent 36%),radial-gradient(ellipse at 92% 23%,#322b1a 0,transparent 30%),var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column}
+main{width:min(1100px,calc(100% - 36px));margin:auto;padding:68px 0 56px}.eyebrow{display:flex;align-items:center;gap:10px;color:var(--lime);font-size:12px;font-weight:800;letter-spacing:.2em;text-transform:uppercase}.eyebrow:before{content:"";display:block;width:28px;height:2px;background:var(--lime)}h1{max-width:760px;font-size:clamp(36px,6vw,68px);line-height:1.02;letter-spacing:-.045em;margin:20px 0 16px}.lead{max-width:620px;font-size:17px;line-height:1.7;color:var(--muted);margin:0 0 40px}.games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}.game{position:relative;isolation:isolate;overflow:hidden;min-height:360px;border:1px solid var(--line);border-radius:24px;padding:28px;background:linear-gradient(145deg,#17241c,#101612 68%);display:flex;flex-direction:column;box-shadow:0 20px 60px #0003;transition:transform .2s,border-color .2s}.game:hover{transform:translateY(-4px);border-color:#71915f}.game.strategy{background:linear-gradient(145deg,#28251a,#151710 70%);border-color:#4c4430}.game.strategy:hover{border-color:#b69a57}.visual{height:120px;display:flex;align-items:center;justify-content:center;position:relative;margin-bottom:22px;border-radius:16px;background:linear-gradient(135deg,#202f24,#0d1511);font-size:70px}.strategy .visual{background:linear-gradient(135deg,#53472a,#1e2118)}.visual:after{content:"";position:absolute;inset:0;border:1px solid #ffffff0b;border-radius:inherit;background:repeating-linear-gradient(135deg,transparent 0 16px,#ffffff05 17px 18px);pointer-events:none}.tag{align-self:flex-start;border:1px solid #456347;color:var(--lime);padding:6px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.strategy .tag{color:var(--gold);border-color:#665731}.game h2{font-size:27px;letter-spacing:-.025em;margin:15px 0 10px}.game p{font-size:14px;line-height:1.7;color:var(--muted);margin:0 0 25px;max-width:450px}.play{margin-top:auto;display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-radius:12px;background:var(--lime);color:#172015;font-weight:850;text-decoration:none;transition:filter .2s}.strategy .play{background:var(--gold)}.play:hover{filter:brightness(1.08)}.play span:last-child{font-size:20px}footer{text-align:center;color:#78867a;font-size:12px;padding:20px;border-top:1px solid #ffffff0a}footer a{color:#a9b8aa;text-decoration:none}footer a:hover{text-decoration:underline}
+@media(max-width:700px){main{padding:42px 0 30px}.lead{font-size:15px;margin-bottom:28px}.games{grid-template-columns:1fr}.game{min-height:330px;padding:21px}.visual{height:105px;margin-bottom:18px}h1{font-size:clamp(38px,12vw,56px)}}
 </style>
-<link rel="stylesheet" href="field.css?v=v32"><link rel="stylesheet" href="layout.css?v=v32"></head>
+</head>
 <body>
-<button class="btn btn-secondary" id="prefs" aria-label="Cài đặt">⚙</button>
-<aside id="preferences" hidden><button class="btn btn-quiet" id="closePrefs">✕</button><b>Cài đặt</b>
-<label>Đồ họa<select id="graphics"><option value="0">Thấp</option><option value="1">Vừa</option><option value="2" selected>Cao</option></select></label>
-<label>Cỡ nút<input type="range" id="size" min="42" max="72" value="54"></label>
-<label>Cách đáy<input type="range" id="lift" min="6" max="55" value="15"></label>
-<label>Cách phải<input type="range" id="inset" min="8" max="80" value="14"></label>
-<label>Rung khi hỗ trợ<input type="checkbox" id="buzz"></label></aside>
-<div id="rotate"><div>⛶</div><b>Chạm để mở toàn màn hình</b><small>Game chơi được ở cả chiều dọc và chiều ngang.</small></div>
-<div id="joinRoomModal" class="dialog-backdrop hidden" aria-hidden="true">
-  <form id="joinRoomForm" class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="joinRoomTitle">
-    <button type="button" id="closeJoinRoomModalBtn" class="dialog-close" aria-label="Đóng">×</button>
-    <div class="dialog-eyebrow">SQUAD CONNECTION</div>
-    <h3 id="joinRoomTitle">Tham gia phòng</h3>
-    <p>Nhập Peer ID hoặc dán link mời từ chủ phòng, sau đó xác nhận để kết nối.</p>
-    <label class="small-label" for="joinCodeInput">Mã phòng / link mời</label>
-    <input id="joinCodeInput" class="field" placeholder="Dán mã phòng hoặc link tại đây" autocomplete="off" required>
-    <div id="joinRoomError" class="dialog-error hidden" role="alert"></div>
-    <div class="dialog-actions">
-      <button type="button" id="cancelJoinRoomBtn" class="btn btn-quiet">Hủy</button>
-      <button type="submit" id="confirmJoinRoomBtn" class="btn btn-primary">Xác nhận tham gia</button>
-    </div>
-  </form>
-</div>
-<div id="shareRoomModal" class="dialog-backdrop hidden" aria-hidden="true">
-  <section class="dialog-card share-dialog" role="dialog" aria-modal="true" aria-labelledby="shareRoomTitle">
-    <button type="button" id="closeShareRoomModalBtn" class="dialog-close" aria-label="Đóng">×</button>
-    <div class="dialog-eyebrow">INVITE YOUR SQUAD</div>
-    <h3 id="shareRoomTitle">Chia sẻ phòng</h3>
-    <p>Gửi link này cho bạn bè. Họ mở link, xác nhận tham gia và kết nối vào phòng của bạn.</p>
-    <label class="small-label" for="shareLinkInput">Link mời tham gia</label>
-    <div class="row share-copy-row">
-      <input id="shareLinkInput" class="field" readonly aria-label="Link mời tham gia">
-      <button type="button" id="copyShareLinkBtn" class="btn btn-primary">Sao chép</button>
-    </div>
-    <button type="button" id="nativeShareBtn" class="btn btn-secondary share-native-btn">↗ Chia sẻ qua ứng dụng...</button>
-    <div class="share-divider"><span>Hoặc chọn nền tảng</span></div>
-    <div class="share-grid">
-      <a id="shareWhatsApp" class="share-option" href="#" target="_blank" rel="noopener noreferrer">WhatsApp</a>
-      <a id="shareTelegram" class="share-option" href="#" target="_blank" rel="noopener noreferrer">Telegram</a>
-      <a id="shareFacebook" class="share-option" href="#" target="_blank" rel="noopener noreferrer">Facebook</a>
-      <a id="shareEmail" class="share-option" href="#">Email</a>
-    </div>
+<main>
+  <div class="eyebrow">Game collection · 02 games</div>
+  <h1>Chọn trò chơi<br>của bạn.</h1>
+  <p class="lead">Hai thế giới, hai cách chơi. Chọn một trò để bắt đầu — cả hai đều có thể chơi trực tiếp trên trình duyệt.</p>
+  <section class="games" aria-label="Danh sách trò chơi">
+    <article class="game">
+      <div class="visual" aria-hidden="true">🧟</div>
+      <span class="tag">Sinh tồn · Co-op</span>
+      <h2>DEAD SIGNAL</h2>
+      <p>Lập đội, chọn nghề và vũ khí, phối hợp sống sót qua 20 đợt zombie trong chiến dịch co-op.</p>
+      <a class="play" href="./games/dead-signal/index.html"><span>Chơi DEAD SIGNAL</span><span aria-hidden="true">↗</span></a>
+    </article>
+    <article class="game strategy">
+      <div class="visual" aria-hidden="true">🏰</div>
+      <span class="tag">Chiến lược · Trung cổ</span>
+      <h2>Biên Ải</h2>
+      <p>Xây dựng thế lực, phát triển kinh tế và điều quân chinh phục vùng biên cương trong thế giới chiến lược trung cổ.</p>
+      <a class="play" href="./games/bien-ai/index.html"><span>Chơi Biên Ải</span><span aria-hidden="true">↗</span></a>
+    </article>
   </section>
-</div>
-<div class="hud-corner"><button id="aimBtn" class="btn" title="Đổi chế độ ngắm (phím F)"></button><button id="menuBtn" class="btn" title="Tiếp tế, voice, chat">☰ Menu</button><button id="fsBtn" class="btn" title="Toàn màn hình">⛶</button><button id="exitBtn" class="btn" title="Rời trận">✕</button></div>
-<div class="app">
-  <header class="topbar">
-    <div class="brand">
-      <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M7 4.5 10 7l4-1 3 3-1 3 2 3-2 4H7l-2-4 2-3-1-4 1-3.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m9 11 1.2 1M14 11l1.2 1M9 16h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
-      <div><h1>DEAD SIGNAL</h1><p>SURVIVAL  /  V3</p></div>
-    </div>
-    <button id="crewToggle" class="btn btn-secondary">☏ Liên lạc</button><div id="networkStatus" class="status"><span class="status-dot"></span><span id="networkStatusText">Chưa kết nối</span></div>
-  </header>
-
-  <section class="intro">
-    <div><div class="eyebrow">DEAD SIGNAL / 03</div><h2>Đội hình xuất kích</h2><p>10 khu vực · 20 đợt · 4 chỉ huy</p></div>
-    <canvas id="stagePreview" width="900" height="300" aria-label="Đội hình và trang bị"></canvas>
-    <div id="loadStats"><small>THÔNG SỐ BAN ĐẦU</small><strong id="weaponTitle"></strong>
-<div class="metrics"><span>Sát thương<b id="powerStat"></b></span><span>Tốc độ bắn<b id="rateStat"></b></span><span>Chí mạng<b id="critStat"></b></span></div>
-<div id="evolution"></div></div><p>Chọn nghề và vũ khí. Giữ trạm, thu thập vật tư và cùng nhau di tản.</p>
-  </section>
-  <section class="setup-grid">
-    <div class="panel">
-      <div class="panel-head"><div><div class="panel-title">Kết nối đội hình</div><div class="panel-sub" style="margin-top:5px">Tạo phòng hoặc nhập mã phòng của bạn bè.</div></div><span class="pill">P2P <b>ONLINE</b></span></div>
-      <div class="panel-body">
-        <label class="small-label" for="playerName">Tên người chơi</label>
-        <div class="row" style="margin-bottom:14px"><input id="playerName" class="field" maxlength="18" placeholder="Ví dụ: Survivor01" autocomplete="nickname"><button id="saveNameBtn" class="btn btn-secondary">Lưu tên</button></div>
-<div class="kits"><label>Nghề<select id="job" class="field"></select></label><label>Vũ khí<select id="gun" class="field"></select></label></div>
-<div class="intel"><small>KỸ NĂNG NGHỀ · C</small><strong id="operatorName"></strong>
-<div id="passive"></div><p id="skillText"></p></div><div class="helper" id="record"></div><details class="helper"><summary>Hướng dẫn · 20 đợt</summary>Chọn trang bị trước khi tạo hoặc vào phòng. Mỗi bản đồ gồm hai đợt, hoàn tất nhiệm vụ trước khi rời bản đồ. Hạ boss mỗi 5 đợt. Sau đợt 20, giữ vòng xanh 5 giây để di tản. Nâng súng cấp 5 và tìm lõi tương thích để tiến hóa. Shift lướt · C nghề · E cứu · G pháo · B xưởng · T tặng máu · Z/X ping · V tương tác. Trong 10 giây nghỉ hãy xoay hướng nhân vật rồi đặt công trình phía trước.</details>
-        <div class="row">
-          <button id="createRoomBtn" class="btn btn-primary" style="flex:1">＋ Tạo phòng</button>
-          <button id="joinRoomBtn" class="btn btn-secondary" style="flex:1">↗ Tham gia phòng</button>
-        </div>
-        <div class="bottom-line"><span id="roomStateHint" class="network-note">Chưa có phòng. Tạo phòng để lấy link mời.</span></div>
-        <div id="roomDetails" class="hidden" style="margin-top:13px">
-          <label class="small-label">Peer ID / mã phòng</label><div id="roomCodeText" class="connection-code">Đang tạo...</div>
-          <div class="row room-invite-actions" style="margin-top:8px"><button id="copyCodeBtn" class="btn btn-secondary">Sao chép ID</button><button id="copyLinkBtn" class="btn btn-secondary">Sao chép link</button><button id="shareLinkBtn" class="btn btn-primary">↗ Chia sẻ link</button><button id="leaveBtn" class="btn btn-danger">Rời phòng</button></div>
-          <div class="helper">Chủ phòng cần giữ trình duyệt mở. Nếu chủ phòng thoát hoặc mất kết nối, phòng sẽ ngừng hoạt động.</div>
-        </div>
-      </div>
-    </div>
-    <div class="panel">
-      <div class="panel-head"><div><div class="panel-title">Đội hình / squad</div><div class="panel-sub" style="margin-top:5px">Tối đa 4 người trong một phòng.</div></div><span id="playerCount" class="pill">0 / 4</span></div>
-      <div class="panel-body">
-        <label class="small-label" for="mode">Độ khó · chủ phòng chọn</label>
-<select class="field" id="mode"><option value="0">Tân binh · địch yếu hơn</option><option value="1" selected>Sinh tồn · tiêu chuẩn</option><option value="2">Ác mộng · địch mạnh hơn</option></select>
-<button class="btn btn-primary" hidden id="ready">Sẵn sàng</button>
-<div id="playerList" class="player-list"><div class="player-card"><div class="avatar" style="background:#b9f566">?</div><div class="player-info"><div class="player-name">Đang chờ kết nối</div><div class="player-detail">Tạo phòng hoặc tham gia phòng có sẵn</div></div></div></div>
-        <div class="row" style="margin-top:12px;align-items:stretch"><button id="startGameBtn" class="btn btn-primary" style="flex:1" disabled>▶ Bắt đầu trận</button><button id="soloBtn" class="btn btn-quiet">Thử solo</button></div>
-        <div class="helper">“Thử solo” dùng để kiểm tra game một mình. Để chơi co-op, mời ít nhất một đồng đội trước khi bắt đầu.</div>
-<div class="intel"><small>MỐC ĐỐI ĐẦU</small><div class="route"><b>05</b><span>The Butcher</span><b>10</b><span>Mother Hive</span><b>15</b><span>The Devourer</span><b>20</b><span>Patient Zero</span></div></div>
-      </div>
-    </div>
-  </section>
-
-  <main class="main-grid">
-    <section class="panel game-card">
-      <div class="game-topline"><div class="game-title">SECTOR 07 <span>///</span> ABANDONED DISTRICT</div><div class="game-meta"><span class="pill">WAVE <b id="waveHud">—</b></span><span class="pill">LEVEL <b id="levelHud">1</b></span><span class="pill">XP <b id="xpHud">0 / 100</b></span><span class="pill">KILLS <b id="killsHud">0</b></span><span class="pill">TIME <b id="timeHud">00:00</b></span></div></div>
-      <div class="canvas-wrap">
-        <canvas id="gameCanvas" class="game-canvas" width="1280" height="720" aria-label="Bản đồ game bắn zombie"></canvas>
-<div id="fieldUI"><button id="cast">C · Nghề</button><button id="saveAlly">E · Cứu</button><button id="shop">B · Xưởng</button>
-<div id="kitPanel" hidden><strong id="gear"></strong><div id="tools"></div><div id="plans"></div><small id="hint"></small></div></div>
-        <div id="canvasOverlay" class="canvas-overlay"><div class="overlay-card"><div class="overlay-symbol">☣</div><h3 id="overlayTitle">Chuẩn bị sống sót</h3><p id="overlayText">Tạo phòng mới hoặc tham gia bằng Peer ID. Khi đội hình đã sẵn sàng, bắt đầu trận để chống lại từng đợt zombie.</p><div class="small-tag" id="overlayTag">WAITING FOR SURVIVORS</div></div></div>
-        <div id="gameOverOverlay" class="canvas-overlay hidden"><div class="overlay-card"><div class="overlay-symbol">☠</div><h3>Đội hình đã thất thủ</h3><p id="gameOverText">Tất cả người chơi đã bị hạ.</p><div class="small-tag">MISSION FAILED</div><div style="margin-top:16px"><button id="restartGameBtn" class="btn btn-primary">Chơi lại</button></div></div></div>
-        <div id="levelUpOverlay" class="level-up-overlay hidden"><div class="level-up-card"><div class="level-up-kicker">SQUAD EVOLUTION // LEVEL UP</div><h3 id="levelUpTitle">ĐỘI ĐÃ LÊN CẤP</h3><div id="levelUpStatus" class="level-up-status">Chọn một nâng cấp để tiếp tục.</div><div id="levelOptions" class="level-options"></div></div></div>
-      </div>
-      <div class="touch-controls">
-        <div class="joystick" id="joystick"><div class="joystick-knob" id="joystickKnob"></div></div>
-        <div style="text-align:center;color:#82958b;font-size:9px;line-height:1.5;letter-spacing:.08em">DI CHUYỂN<br>GIỮ ĐỂ NGẮM & BẮN</div>
-        <div class="quick"><button id="mobileDashBtn" class="dash-btn">DASH</button><button class="dash-btn" data-supply="medkit">✚ Máu</button><button class="dash-btn" data-supply="flare">✹ Pháo</button><button class="dash-btn" data-supply="shield">⬡ Giáp</button></div><button id="mobileFireBtn" class="fire-btn">FIRE</button>
-      </div>
-      <div class="game-footer"><div class="controls-hint"><b>DI CHUYỂN</b> <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> · <b>TỰ ĐỘNG</b> ngắm và tấn công<br><span class="muted">Mục tiêu: sống sót, hạ zombie, hỗ trợ đồng đội. Shift: lướt · Q/G/R: dùng tiếp tế.</span></div><div class="game-footer-actions"><button id="focusBtn" class="btn btn-quiet">Tập trung game</button><button id="resetSoloBtn" class="btn btn-quiet">Reset thử solo</button></div></div>
-    </section>
-
-    <aside class="side-stack">
-      <section class="panel"><div class="panel-head"><div class="panel-title">Tình trạng nhiệm vụ</div></div><div class="stats"><div class="stat"><div class="stat-label">Đội sống</div><div id="aliveStat" class="stat-value green">0</div></div><div class="stat"><div class="stat-label">Zombie</div><div id="zombieStat" class="stat-value red">0</div></div><div class="stat"><div class="stat-label">Hạ gục</div><div id="killStat" class="stat-value">0</div></div><div class="stat"><div class="stat-label">Thời gian</div><div id="timeStat" class="stat-value">00:00</div></div></div></section>
-      <section class="panel"><div class="panel-head"><div class="panel-title">Survivors</div><span class="panel-sub">HP / STATUS</span></div><div class="panel-body"><div id="rosterSide" class="player-list"><div class="helper" style="margin:0">Người chơi sẽ xuất hiện tại đây khi kết nối.</div></div></div></section>
-      <section class="panel"><div class="panel-head"><div class="panel-title">Đồ tiếp tế</div><span class="panel-sub">SUPPLY</span></div><div class="panel-body"><div class="supply-list"><div class="supply-item"><div class="supply-item-info"><div class="supply-item-name">✚ Bộ cứu thương</div><div class="supply-item-desc">Hồi 45 HP cho bản thân · phím Q</div></div><span id="medkitCount" class="supply-count">×0</span><button id="useMedkitBtn" class="btn btn-secondary" disabled>Dùng</button></div><div class="supply-item"><div class="supply-item-info"><div class="supply-item-name">✹ Pháo hiệu</div><div class="supply-item-desc">Làm chậm và gây sát thương zombie trong vùng · phím G</div></div><span id="flareCount" class="supply-count">×0</span><button id="useFlareBtn" class="btn btn-secondary" disabled>Dùng</button></div><div class="supply-item"><div class="supply-item-info"><div class="supply-item-name">⬡ Giáp năng lượng</div><div class="supply-item-desc">Giảm mạnh sát thương trong 8 giây · phím R</div></div><span id="shieldCount" class="supply-count">×0</span><button id="useShieldBtn" class="btn btn-secondary" disabled>Dùng</button></div></div><p class="supply-hint">Tiếp tế xuất hiện rải rác trên bản đồ. Đi chạm vào hộp để nhặt, sau đó dùng bằng nút hoặc phím tắt.</p></div></section>
-      <section class="panel">
-        <div class="panel-head"><div class="panel-title">Voice chat</div><span id="voiceStatePill" class="voice-state-pill">CHƯA VÀO PHÒNG</span></div>
-        <div class="panel-body">
-          <div class="voice-actions">
-            <button id="voiceMicBtn" class="btn btn-secondary" disabled>🎙 Bật micro</button>
-            <button id="voiceOutputBtn" class="btn btn-quiet" disabled>🔊 Tắt âm thanh</button>
-          </div>
-          <div id="voiceStatusText" class="helper" style="margin-bottom:0">Vào phòng online để trò chuyện bằng micro. Trình duyệt chỉ xin quyền micro khi bạn bấm bật.</div>
-          <div id="voicePeerList" class="voice-peer-list"><div class="voice-peer"><span class="voice-peer-name">Đồng đội</span><span class="voice-peer-status">Chưa kết nối</span></div></div>
-          <div id="voiceAudioContainer" class="voice-audio-container" aria-hidden="true"></div>
-        </div>
-      </section>
-      <section class="panel"><div class="panel-head"><div class="panel-title">Liên lạc đội</div><span class="panel-sub">LIVE CHAT</span></div><div class="chat-body"><div id="chatMessages" class="chat-messages"><div class="chat-message system">[HỆ THỐNG] Kênh liên lạc đang chờ kết nối.</div></div><form id="chatForm" class="chat-form"><input id="chatInput" class="field" maxlength="160" placeholder="Nhắn cho đồng đội..." autocomplete="off"><button class="btn btn-primary" type="submit">Gửi</button></form></div></section>
-    </aside>
-  </main>
-  <p class="footnote">DEAD SIGNAL là bản thử nghiệm co-op chạy trên trình duyệt. Giao diện có thể lưu trên GitHub Pages; kết nối chơi dùng PeerJS/WebRTC và không lưu trận đấu lên máy chủ. Nếu kết nối ngang hàng bị chặn bởi NAT hoặc tường lửa, bạn có thể cần mạng khác hoặc cấu hình TURN. Thư viện: <a href="https://peerjs.com/" target="_blank" rel="noopener">PeerJS</a>.</p>
-</div>
-<script src="arsenal.js?v=v32"></script>
-<script src="combat.js?v=v32"></script>
-<script src="campaign.js?v=v32"></script>
-<script src="enemies.js?v=v32"></script>
-<script src="field.js?v=v32"></script>
-<script src="vanguard.js?v=v32"></script>
-<script src="game.js?v=v32"></script>
-</body></html>
+</main>
+<footer>Game Hub · <a href="https://github.com/Oneloc123/GameZombie">Oneloc123/GameZombie</a></footer>
+</body>
+</html>
