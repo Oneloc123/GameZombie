@@ -151,7 +151,7 @@ function order(a,i,join){if(a?.battleId&&battles.some(b=>b.id===a.battleId))retu
 if(!r){const v=voyage(a,from,i);if(!v)return fail(a.o,'Không tới được: cần hải cảng của bạn đi bộ tới được và có đường biển sang đó.');r=v.walk;voy={sea:v.sea,end:i};if(!a.o)say('Quân đoàn sẽ tới hải cảng rồi vượt biển.')}
 a.path=r;a.voy=voy;a.tx=i%W;a.ty=i/W|0;a.join=join;a.move=0;return true}
 function armyCapacity(a){return Math.min(150,100+Math.max(0,((a?.general?.level||1)-1)*10))}
-function raise(o,i,from,join){const x=i%W,y=i/W|0,c=from||camps(o).filter(b=>b.g*pct/100>=10).sort((a,b)=>dist(a.x,a.y,x,y)-dist(b.x,b.y,x,y))[0];let n=c?c.g*(o?.6:pct/100):0;
+function raise(o,i,from,join){const x=i%W,y=i/W|0,c=from||camps(o).filter(b=>b.g*pct/100>=10).sort((a,b)=>dist(a.x,a.y,x,y)-dist(b.x,b.y,x,y))[0];let n=c?(o?Math.min(100,c.g):c.g*pct/100):0;
 if(n<10)return fail(o,'Doanh trại chưa đủ quân (cần ít nhất 10 quân mỗi đoàn).');
 // Quân đoàn mới bắt đầu ở cấp tướng 1, giới hạn 100 quân. Không thu vàng khi lập quân đoàn.
 n=Math.min(100,n);const plan=o?aiRecruitPlan(o):recruitPlan,comp=makeComposition(n,plan);
@@ -591,7 +591,7 @@ if(wars.length){
  const priorities=wars.map(e=>({
   e,
   ratio:nationPower(e)/Math.max(1,myPower),
-  score:contacts[e]*4+Math.max(0,1.7-nationPower(e)/Math.max(1,myPower))*15+R()*2
+  score:(e===localPlayer?1000:0)+contacts[e]*4+Math.max(0,1.7-nationPower(e)/Math.max(1,myPower))*15+R()*2
  })).sort((a,b)=>b.score-a.score);
  const idle=armies.filter(a=>a.o===o&&a.n>8&&a.path.length===0&&!a.battleId&&!a.siegeId)
   .sort((a,b)=>(Math.min(1,b.n/100)*2+(b.supplyLevel??0))-(Math.min(1,a.n/100)*2+(a.supplyLevel??0)));
@@ -607,11 +607,11 @@ if(wars.length){
  }
  const recruitEvery=hard?12:normal?16:22;
  if(tick-(state.lastRecruit??-9999)>=recruitEvery){
-  const readyCamps=camps(o).filter(c=>c.g>=40).sort((a,b)=>b.g-a.g);
+  const readyCamps=camps(o).filter(c=>c.g>=24).sort((a,b)=>b.g-a.g);
   let recruited=false;
   for(const camp of readyCamps){
    let waves=0;
-   while(camp.g>=40&&waves<(hard?6:normal?4:3)){
+   while(camp.g>=24&&waves<(hard?6:normal?4:3)){
     let sent=false;
     for(const targetNation of priorities){
      const target=aiAttackTarget(o,targetNation.e,camp),start=(camp.y|0)*W+(camp.x|0);
