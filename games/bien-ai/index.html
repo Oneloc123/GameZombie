@@ -210,7 +210,7 @@ function buildGreatWall(o,startI,endI){
  if(own[startI]!==o||own[endI]!==o)return fail(o,'Hai điểm đầu-cuối phải nằm trên lãnh thổ của bạn.');
  for(const i of cells){if(own[i]!==o||!pass(i,o)||ter[i]===0||ter[i]===5)return fail(o,'Toàn bộ Trường thành phải nằm trên đất có thể xây của bạn, không thể đi qua biển hoặc núi tuyết.');if(bs.some(b=>b.o===o&&(b.i===i||(b.t==='F'&&b.cells?.includes(i))||(b.t==='G'&&b.cells?.includes(i)))))return fail(o,'Trường thành không thể đi xuyên qua công trình hoặc ruộng hiện có.');}
  if(used(o)>=limit(o))return fail(o,'Đã đạt giới hạn '+limit(o)+' công trình.');
- const goldCost=18000+cells.length*250,woodCost=500+cells.length*5,stoneCost=700+cells.length*8;
+ const goldCost=18000+cells.length*500,woodCost=500+cells.length*5,stoneCost=700+cells.length*8;
  if(n.gold<goldCost||n.wood<woodCost||n.stone<stoneCost)return fail(o,'Đoạn Trường thành dài '+cells.length+' ô cần '+goldCost+' vàng, '+woodCost+' gỗ và '+stoneCost+' đá.');
  n.gold-=goldCost;n.wood-=woodCost;n.stone-=stoneCost;const mid=cells[cells.length>>1],wall=add(o,'G',mid,cells);wall.wall=true;wall.startI=startI;wall.endI=endI;wall.hp=structureMaxHp(wall);wall.goldCost=goldCost;wall.woodCost=woodCost;wall.stoneCost=stoneCost;
  logEvent(NN[o]+' xây một đoạn Trường thành dài '+cells.length+' ô.');return true;
