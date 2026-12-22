@@ -65,7 +65,7 @@ const NC=['#e8332f','#2f6ff0','#f2c318','#a23fd1','#ff7a12','#19c4b6','#ff5fa2',
 const cfg={ai:20,dif:1,gold:800,nb:0,mt:1},DIF=[{iv:60,mul:.7,atk:.07},{iv:30,mul:1,atk:.15},{iv:15,mul:1.5,atk:.35}];
 const B={C:['Thủ đô','♛',1500],K:['Doanh trại','⚔',300],F:['Trồng trọt','🌾',0],T:['Thị trấn','⌂',400],P:['Hải cảng','⚓',500],D:['Pháo đài','♜',700],Q:['Mỏ đá','⛏',250],L:['Khu gỗ','🪓',250],H:['Kho tiếp tế','▤',300],R:['Đường bộ','━',15],V:['Cầu gỗ','╫',55]};
 const limit=o=>6+Math.floor(Math.max(0,nat[o]?.cells||0)/180),used=o=>bs.filter(b=>b.o==o&&b.t!='C').length,adj=(i,a,b)=>{for(let v=-2;v<=2;v++)for(let u=-2;u<=2;u++){const q=ter[i+v*W+u];if(q==a||q==b)return true}return false};
-let ter=new Uint8Array(N),own,nat,bs,armies,ships,mode='play',tool='atk',brush=6,paint=1,paused=false,z=4,ox=0,oy=0,drag,tick=0,sel;
+let ter=new Uint8Array(N),own,nat,bs,armies,ships,battles=[],nextArmyId=1,nextBattleId=1,mode='play',tool='atk',brush=6,paint=1,paused=false,z=4,ox=0,oy=0,drag,tick=0,sel;
 let localPlayer=0,roadOwner,bridgeOwner,roadCells=[],bridgeCells=[],logMaps=[],logSources=[],logisticsView=false,diplomacy=[],pendingOffers=[],eventLog=[],worldEvents=[],victoryMode='conquest',victoryProgress=0,net={role:null,peer:null,connections:[],hostConn:null,room:'',players:{},lastSent:0},humanPlayers={},recruitPlan={inf:45,spear:20,archer:20,cav:10,siege:0,scout:5},taxSlider=10,lastEconomy={},lastLogisticsTick=0,lastEventTick=0;
 const UNIT={inf:{name:'Bộ binh',cost:3,food:1,atk:1,def:1,speed:1,terrain:1},spear:{name:'Giáo binh',cost:4,food:1.1,atk:1.15,def:1.3,speed:.9,terrain:1.1},archer:{name:'Cung thủ',cost:4,food:.9,atk:1.35,def:.65,speed:.9,terrain:.8},cav:{name:'Kỵ binh',cost:9,food:1.5,atk:1.5,def:1.05,speed:1.65,terrain:1.2},siege:{name:'Công thành',cost:13,food:2,atk:2.2,def:.55,speed:.55,terrain:1.5},scout:{name:'Trinh sát',cost:5,food:.6,atk:.65,def:.55,speed:1.8,terrain:.6},convoy:{name:'Xe hậu cần',cost:6,food:2.2,atk:.2,def:.8,speed:.7,terrain:.9}};
 const TREATY_TICKS={alliance:2400,nap:1800,borders:1500,trade:1800,tribute:1600};
@@ -122,7 +122,7 @@ const n=k*4;d[n]=c[0]*s+v;d[n+1]=c[1]*s+v;d[n+2]=c[2]*s+v+(s<1?(1-s)*22:0);d[n+3
 base.getContext('2d').putImageData(im,x0,y0)}
 const has=(o,t)=>bs.some(b=>b.o==o&&b.t==t);
 function add(o,t,i,cells){let b={o,t,i,x:i%W,y:i/W|0,l:1,hp:500,cells,g:0};bs.push(b);return b}
-function start(){own=new Int8Array(N).fill(-1);bs=[];armies=[];ships=[];tick=0;sel=null;mode='play';tool='atk';paused=false;localPlayer=0;roadOwner=new Int8Array(N).fill(-1);bridgeOwner=new Int8Array(N).fill(-1);roadCells=[];bridgeCells=[];logMaps=[];logSources=[];logisticsView=false;eventLog=[];worldEvents=[];pendingOffers=[];humanPlayers={};net.players={};
+function start(){own=new Int8Array(N).fill(-1);bs=[];armies=[];ships=[];battles=[];nextArmyId=1;nextBattleId=1;tick=0;sel=null;mode='play';tool='atk';paused=false;localPlayer=0;roadOwner=new Int8Array(N).fill(-1);bridgeOwner=new Int8Array(N).fill(-1);roadCells=[];bridgeCells=[];logMaps=[];logSources=[];logisticsView=false;eventLog=[];worldEvents=[];pendingOffers=[];humanPlayers={};net.players={};
 const land=[...ter.keys()].filter(i=>ter[i]==1&&i%W>8&&i%W<W-8&&i>W*8&&i<N-W*8);if(land.length<50){mode='edit';ui();return say('Bản đồ cần thêm đồng bằng.')}
 const spots=[land[R()*land.length|0]];while(spots.length<=cfg.ai){let best,bd=-1;for(let k=0;k<200;k++){let i=land[R()*land.length|0],d=Math.min(...spots.map(j=>dist(i%W,i/W|0,j%W,j/W|0)));if(d>bd)bd=d,best=i}spots.push(best)}
 nat=NN.slice(0,cfg.ai+1).map(()=>({gold:cfg.gold,wood:100,stone:80,food:1800,foodCap:2400,pop:600,debuff:0,cells:0,cap:1000,taxRate:.10,unrest:0,tech:0,tributeTo:-1,trust:50,logistics:0,demand:0,foodProd:0,foodUse:0,netGold:0,history:[],militaryNeed:0}));
@@ -142,7 +142,7 @@ for(let v=-2;v<=2;v++)for(let u=-2;u<=2;u++){const j=port.i+v*W+u;if(j>=0&&j<N&&
 let best=-1,via,bd=1e9;for(const c of q)for(const d of[-1,1,-W,W]){const j=c+d;if(j<0||j>=N||Math.abs(j%W-c%W)>1)continue;
 if(!ter[j]){if(prev[j]<0){prev[j]=c;q.push(j)}}else if(land[j]){const r=dist(j%W,j/W|0,i%W,i/W|0);if(r<bd){bd=r;best=j;via=c}}}
 if(best<0)continue;const sea=[best];let c=via;while(prev[c]!=c){sea.push(c);c=prev[c]}sea.push(c);return{walk,sea:sea.reverse()}}}
-function order(a,i,join){const from=(a.y|0)*W+(a.x|0);let r=route(from,i,a.o),voy=null;
+function order(a,i,join){if(a?.battleId&&battles.some(b=>b.id===a.battleId))return fail(a.o,'Quân đoàn đang giao chiến, chưa thể nhận lệnh mới.');const from=(a.y|0)*W+(a.x|0);let r=route(from,i,a.o),voy=null;
 if(!r){const v=voyage(a,from,i);if(!v)return fail(a.o,'Không tới được: cần hải cảng của bạn đi bộ tới được và có đường biển sang đó.');r=v.walk;voy={sea:v.sea,end:i};if(!a.o)say('Quân đoàn sẽ tới hải cảng rồi vượt biển.')}
 a.path=r;a.voy=voy;a.tx=i%W;a.ty=i/W|0;a.join=join;a.move=0;return true}
 function armyCapacity(a){return Math.min(150,100+Math.max(0,((a?.general?.level||1)-1)*10))}
@@ -150,11 +150,11 @@ function raise(o,i,from,join){const x=i%W,y=i/W|0,c=from||camps(o).filter(b=>b.g
 if(n<10)return fail(o,'Doanh trại chưa đủ quân (cần ít nhất 10 quân mỗi đoàn).');
 // Quân đoàn mới bắt đầu ở cấp tướng 1, giới hạn 100 quân. Không thu vàng khi lập quân đoàn.
 n=Math.min(100,n);const plan=o?aiRecruitPlan(o):recruitPlan,comp=makeComposition(n,plan);
-if(n<(o!==0?24:10))return false;const a={o,n,x:c.x,y:c.y,path:[],sup:1,units:comp,morale:82,rations:Math.max(80,n*.65+(comp.convoy||0)*5),general:n>=30?createGeneral(o):null,xp:0,losses:0,foodNeed:0};if(!order(a,i,join))return false;c.g-=n;armies.push(a);return a}
+if(n<(o!==0?24:10))return false;const a={id:nextArmyId++,o,n,x:c.x,y:c.y,path:[],sup:1,units:comp,morale:82,rations:Math.max(80,n*.65+(comp.convoy||0)*5),general:n>=30?createGeneral(o):null,xp:0,losses:0,foodNeed:0};if(!order(a,i,join))return false;c.g-=n;armies.push(a);return a}
 function take(a,i){if(!pass(i,a.o)||own[i]==a.o)return;const x=i%W,y=i/W|0;if(ter[i]===0)return;const defender=own[i];if(defender>=0&&defender!==a.o&&!diplomacy[a.o]?.[defender]?.war)return;if(bs.some(b=>b.t=='D'&&b.o!=a.o&&dist(x,y,b.x,b.y)<4))return;
 const c=[0,.3,.5,.45,2,0,.5][ter[i]]*(own[i]>=0?2.5:1)/(a.sup*(nat[a.o].debuff?.5:1));if(a.n<c)return;a.n-=c;own[i]=a.o;(a.took||=new Set()).add(i);
 for(const b of bs)if(b.i==i&&b.o!=a.o){a.n-=Math.min(a.n,b.g*.8);b.g=0;if(b.t=='C'){nat[b.o].debuff=900;b.dead=1;say(NN[b.o]+' đã mất thủ đô!')}else b.o=a.o}}
-function march(a){if(!a.path.length)a.took=null;if(a.voy&&!a.path.length){ships.push({o:a.o,n:a.n,path:a.voy.sea,k:0,end:a.voy.end,units:a.units,rations:a.rations,general:a.general,morale:a.morale});if(sel==a)sel=null;a.n=0;return}const d=a.supplyDist??near(a.o,a.x,a.y);a.sup=a.supplyLevel??(1/(1+Math.max(0,d-30)/30));
+function march(a){if(a.battleId&&battles.some(b=>b.id===a.battleId))return;if(!a.path.length)a.took=null;if(a.voy&&!a.path.length){ships.push({id:a.id,o:a.o,n:a.n,path:a.voy.sea,k:0,end:a.voy.end,units:a.units,rations:a.rations,general:a.general,morale:a.morale});if(sel==a)sel=null;a.n=0;return}const d=a.supplyDist??near(a.o,a.x,a.y);a.sup=a.supplyLevel??(1/(1+Math.max(0,d-30)/30));
 if(a.sup<.32){a.n-=a.n*Math.min(.003,(.32-a.sup)*.01);a.morale=Math.max(0,(a.morale||60)-.025);if(!a.o&&!a.warned){say('Quân đoàn thiếu tiếp tế: tốc độ và tinh thần đang suy giảm.');a.warned=1}}else a.warned=0;
 if(a.join&&a.join.n>0&&tick%20==0&&dist(a.tx,a.ty,a.join.x,a.join.y)>3)order(a,(a.join.y|0)*W+(a.join.x|0),a.join);
 if(a.path.length){const i=a.path[0],x=i%W,y=i/W|0;
@@ -162,10 +162,21 @@ if(bs.some(b=>b.t=='D'&&b.o!=a.o&&dist(x,y,b.x,b.y)<4)){if(!a.o&&tick%30==0)say(
 else{const roadBoost=roadOwner&&roadOwner[i]===a.o?1.45:1;const unitSpeed=armySpeed(a)*(1+(a.general?.mobility||0)*.035);a.move+=2*roadBoost*unitSpeed/[1,1,1.5,1.4,3,1,1.3][ter[i]];if(a.move>=1){a.move-=1;a.path.shift();a.x=x;a.y=y;if(ter[i]==4&&(own[i]!=a.o||a.took?.has(i)))a.n-=2+a.n*.015;
 for(let v=-2;v<=2;v++)for(let u=-2;u<=2;u++)if(inb(x+u,y+v))take(a,(y+v)*W+x+u)}}}
 
-for(const e of armies)if(e!=a&&e.n>0&&a.n>0){const r=dist(a.x,a.y,e.x,e.y);
-if(e.o!=a.o&&diplomacy[a.o]?.[e.o]?.war){if(r<6){const h=Math.max(.2,armyPower(a)*.012*(a.sup||.4)*matchup(a,e));const dealt=h/ (1+(e.general?.defense||0)*.035);e.n-=dealt;e.losses=(e.losses||0)+dealt;e.morale=Math.max(0,(e.morale||70)-.018);a.xp=(a.xp||0)+.08;if(e.n<h*2)e.morale=Math.max(0,e.morale-2)}}
-else if(e.o==a.o&&r<4&&(a.join==e||(!a.path.length&&!e.path.length&&e.n+a.n<=armyCapacity(e)))){if(e.n+a.n<=armyCapacity(e)){e.n+=a.n;mergeUnits(e,a);a.n=0;e.join=null;if(!a.o)say('Đã hợp nhất: quân đoàn còn '+(e.n|0)+'/'+armyCapacity(e)+' quân.')}else{a.join=null;if(!a.o&&!a.capWarned){say('Không thể hợp nhất: quân đoàn mục tiêu chỉ chứa tối đa '+armyCapacity(e)+' quân theo cấp tướng.');a.capWarned=true}}}}
-if(a.n<3){a.n=0;if(!a.o)say('Một quân đoàn đã tan rã.')}}
+for(const e of armies)if(e!==a&&e.n>0&&a.n>0&&!a.battleId&&!e.battleId){
+ const r=dist(a.x,a.y,e.x,e.y);
+ if(e.o!==a.o&&atWar(a.o,e.o)){
+  if(r<6)beginArmyBattle(a,e);
+ }else if(e.o===a.o&&r<4&&(a.join===e||(!a.path.length&&!e.path.length&&e.n+a.n<=armyCapacity(e)))){
+  if(e.n+a.n<=armyCapacity(e)){
+   e.n+=a.n;mergeUnits(e,a);a.n=0;e.join=null;
+   if(a.o===localPlayer)say('Đã hợp nhất: quân đoàn còn '+(e.n|0)+'/'+armyCapacity(e)+' quân.');
+  }else{
+   a.join=null;
+   if(a.o===localPlayer&&!a.capWarned){say('Không thể hợp nhất: quân đoàn mục tiêu chỉ chứa tối đa '+armyCapacity(e)+' quân theo cấp tướng.');a.capWarned=true}
+  }
+ }
+}
+if(a.n<3&&!a.battleId){a.n=0;if(a.o===localPlayer)say('Một quân đoàn đã tan rã.')}}
 function build(o,t,i,cells){const n=nat[o],x=i%W,y=i/W|0;let a;
 if(t==='R'){if(!own||own[i]!==o||!pass(i,o))return fail(o,'Đường bộ phải nằm trên lãnh thổ có thể đi lại của bạn.');if(roadOwner[i]===o)return fail(o,'Ô này đã có đường.');if(![-1,1,-W,W].some(d=>{const j=i+d;return j>=0&&j<N&&(roadOwner[j]===o||bs.some(b=>b.o===o&&Math.abs(b.i-j)<2))}))return fail(o,'Đường phải nối với một tuyến đường hoặc công trình.');const cost=15+(ter[i]===4?20:0);if(n.gold<cost)return fail(o,'Thiếu vàng để xây đường.');n.gold-=cost;roadOwner[i]=o;roadCells.push(i);return true}
 if(t==='V'){if(ter[i]!==0||bridgeOwner[i]>=0)return fail(o,'Cầu chỉ được xây trên ô biển trống.');const coast=[-1,1,-W,W].some(d=>{const j=i+d;return j>=0&&j<N&&own[j]===o&&ter[j]>0&&ter[j]!==5});if(!coast&&![-1,1,-W,W].some(d=>{const j=i+d;return j>=0&&j<N&&bridgeOwner[j]===o}))return fail(o,'Cầu phải bắt đầu từ bờ biển thuộc quyền kiểm soát hoặc nối cầu hiện có.');let count=0;for(const d of[-1,1,-W,W]){let j=i+d;while(j>=0&&j<N&&bridgeOwner[j]===o&&count<20){count++;j+=d}}if(count>=7)return fail(o,'Một nhịp cầu không được dài quá 8 ô.');if(n.gold<55)return fail(o,'Cần 55 vàng để xây cầu.');n.gold-=55;bridgeOwner[i]=o;bridgeCells.push(i);return true}
@@ -195,7 +206,7 @@ if(b.t=='L')n.wood+=.08*b.l*deb*(o?DIF[cfg.dif].mul:1);if(b.t=='Q')n.stone+=.06*
 if(b.t=='D'){if(tick%5==0)spread(b);let hit=false;for(const a of armies)if(a.o!=o&&atWar(o,a.o)){const r=dist(a.x,a.y,b.x,b.y);if(r<14){a.n=Math.max(0,a.n-b.l*.8);if(r<9){hit=true;b.hp-=.5+(a.units?.siege||0)*.07+a.n*.002}}}if(!hit)b.hp=Math.min(500*b.l,b.hp+.6);if(b.hp<=0){b.dead=1;say('Một pháo đài của '+NN[o]+' đã thất thủ.')}}}
 n.cap=cap;n.pop=Math.min(cap,n.pop+grow*deb/10);n.gold+=tax*deb/10*(o?DIF[cfg.dif].mul:1)*(n.taxRate??.10)/.10;const iv=DIF[cfg.dif].iv;if(o&&!humanPlayers[o]&&tick%iv==o*5%iv&&n.cells)ai(o)});
 bs=bs.filter(b=>!b.dead);if(tick%2==0){armies.forEach(march);armies=armies.filter(a=>a.n>0);if(sel&&sel.n===0)sel=null}
-for(const s of ships){s.k+=2;if(s.k>=s.path.length-1){const i=s.path.at(-1),x=i%W,y=i/W|0;if(pass(i)){const a={o:s.o,n:s.n,x,y,path:[],sup:1,units:s.units||{inf:s.n},morale:s.morale||70,rations:s.rations||0,general:s.general||null,xp:0,losses:0};armies.push(a);take(a,i);order(a,s.end)}s.n=0}}ships=ships.filter(s=>s.n>0);
+for(const s of ships){s.k+=2;if(s.k>=s.path.length-1){const i=s.path.at(-1),x=i%W,y=i/W|0;if(pass(i)){const a={id:s.id||nextArmyId++,o:s.o,n:s.n,x,y,path:[],sup:1,units:s.units||{inf:s.n},morale:s.morale||70,rations:s.rations||0,general:s.general||null,xp:0,losses:0};armies.push(a);take(a,i);order(a,s.end)}s.n=0}}ships=ships.filter(s=>s.n>0);
 if(!nat[localPlayer].cells){paused=true;say('Vương quốc của bạn đã sụp đổ. Nhấn Ván mới.')}else if(victoryMode==='conquest'&&nat.filter((n,i)=>i!==localPlayer).every(n=>!n.cells)){paused=true;say('Bạn đã thống nhất thiên hạ!')}}
 function ai(o){const n=nat[o],mine=[];for(let i=0;i<N;i+=3)if(own[i]==o)mine.push(i);if(!mine.length)return;const p=()=>mine[R()*mine.length|0];
 if(!has(o,'C'))build(o,'C',p());const t=!has(o,'K')?'K':!has(o,'L')&&R()<.6?'L':!has(o,'Q')&&R()<.6?'Q':['K','T','F','P','L','Q'][R()*6|0];
@@ -213,6 +224,40 @@ function unitTotal(u){return Object.values(u||{}).reduce((a,b)=>a+(+b||0),0)}
 function armyPower(a){const u=a.units||{inf:a.n};let v=0;for(const[k,q]of Object.entries(u))if(UNIT[k])v+=q*UNIT[k].atk*(.45+UNIT[k].def*.45);const morale=.45+.55*(a.morale??70)/100;return v*morale*(a.supplyLevel===undefined?1:.35+.65*a.supplyLevel)*(1+(a.general?.command||0)*.03)*(1+(a.general?.siege||0)*.04*(u.siege||0)/Math.max(1,a.n))}
 function armySpeed(a){const u=a.units||{inf:a.n};let total=0,w=0;for(const[k,q]of Object.entries(u))if(UNIT[k]){total+=q;w+=q*UNIT[k].speed}return total?Math.max(.45,w/total):1}
 function matchup(att,def){const a=att.units||{inf:att.n},d=def.units||{inf:def.n};const cav=(a.cav||0),pike=(d.spear||0),arch=(d.archer||0),anti=(a.spear||0),defCav=(d.cav||0);return Math.max(.55,1+Math.min(.35,pike/Math.max(1,def.n))*.65+Math.min(.25,cav/Math.max(1,att.n))*.25-Math.min(.35,anti/Math.max(1,att.n))*.35-Math.min(.25,defCav/Math.max(1,def.n))*.12+Math.min(.2,(a.siege||0)/Math.max(1,att.n))*.5)}
+function ensureArmyId(a){if(!a.id)a.id=nextArmyId++;return a.id}
+function beginArmyBattle(a,b){
+ if(!a||!b||a===b||a.battleId||b.battleId||!atWar(a.o,b.o))return;
+ ensureArmyId(a);ensureArmyId(b);
+ const powerA=Math.max(.1,armyPower(a)),powerB=Math.max(.1,armyPower(b));
+ const winner=Math.random()<powerA/(powerA+powerB)?a:b,loser=winner===a?b:a;
+ const winnerPower=winner===a?powerA:powerB,loserPower=loser===a?powerA:powerB;
+ const battle={id:nextBattleId++,aId:a.id,bId:b.id,startedAt:tick,duration:Math.max(50,Math.min(100,50+Math.round((a.n+b.n)/5))),winnerId:winner.id,loserId:loser.id,winnerStart:winner.n,loserStart:loser.n,winnerUnits:{...(winner.units||{inf:winner.n})},loserUnits:{...(loser.units||{inf:loser.n})},winnerLossRatio:Math.max(.10,Math.min(.92,loserPower/Math.max(.1,winnerPower)*.78))};
+ a.battleId=battle.id;b.battleId=battle.id;a.path=[];b.path=[];a.voy=null;b.voy=null;a.join=null;b.join=null;a.move=0;b.move=0;battles.push(battle);
+ logEvent(NN[a.o]+' và '+NN[b.o]+' giao chiến khoảng '+(battle.duration/10).toFixed(1)+' giây.');
+ if(a.o===localPlayer||b.o===localPlayer)say('Hai quân đoàn đã va chạm! Giao chiến khoảng '+(battle.duration/10).toFixed(1)+' giây.');
+}
+function setBattleStrength(a,startN,startUnits,ratio){const n=Math.max(0,startN*ratio),total=unitTotal(startUnits)||startN,scale=total>0?n/total:0;a.n=n;a.units={};for(const k of Object.keys(UNIT))a.units[k]=(startUnits[k]||0)*scale;const sum=unitTotal(a.units);if(sum<n)a.units.inf=(a.units.inf||0)+n-sum}
+function updateBattles(){
+ if(!battles.length)return;
+ for(const battle of [...battles]){
+  const a=armies.find(x=>x.id===battle.aId),b=armies.find(x=>x.id===battle.bId);
+  if(!a||!b){if(a)delete a.battleId;if(b)delete b.battleId;battles=battles.filter(x=>x.id!==battle.id);continue}
+  const winner=battle.winnerId===a.id?a:b,loser=winner===a?b:a;
+  const progress=Math.max(0,Math.min(1,(tick-battle.startedAt)/battle.duration)),beforeWinner=winner.n,beforeLoser=loser.n;
+  setBattleStrength(loser,battle.loserStart,battle.loserUnits,1-progress);
+  setBattleStrength(winner,battle.winnerStart,battle.winnerUnits,1-battle.winnerLossRatio*progress);
+  loser.losses=(loser.losses||0)+Math.max(0,beforeLoser-loser.n);winner.losses=(winner.losses||0)+Math.max(0,beforeWinner-winner.n);
+  loser.morale=Math.max(0,(loser.morale||65)-.12);winner.xp=(winner.xp||0)+.08;
+  if(progress>=1||loser.n<=.5||winner.n<=.5){
+   const survivor=winner.n>.5?winner:loser,defeated=survivor===a?b:a;
+   if(survivor.n<=.5){survivor.n=1;survivor.units={inf:1}}
+   defeated.n=0;delete defeated.battleId;delete survivor.battleId;survivor.path=[];survivor.join=null;survivor.morale=Math.min(100,(survivor.morale||60)+8);survivor.xp=(survivor.xp||0)+20;
+   if(sel===defeated)sel=null;armies=armies.filter(x=>x.n>.5);battles=battles.filter(x=>x.id!==battle.id);
+   logEvent(NN[survivor.o]+' đã đánh bại quân đoàn của '+NN[defeated.o]+'.');
+   if(survivor.o===localPlayer||defeated.o===localPlayer)say(NN[survivor.o]+' đã thắng trận giao chiến!');
+  }
+ }
+}
 function mergeUnits(a,b){a.units||={inf:a.n};b.units||={inf:b.n};for(const k of Object.keys(UNIT))a.units[k]=(a.units[k]||0)+(b.units[k]||0);a.rations=(a.rations||0)+(b.rations||0);a.morale=Math.max(a.morale||50,b.morale||50)}
 function createGeneral(o){const traits=['Hậu cần','Phòng thủ','Công thành','Cơ động','Chỉ huy'];const t=traits[R()*traits.length|0];return{name:['Trần','Lý','Phạm','Đỗ','Vũ','Nguyễn'][R()*6|0]+' '+['Hưng','Khiêm','Dũng','Phong','Minh','An'][R()*6|0],level:1,xp:0,trait:t,command:t==='Chỉ huy'?2:0,logistics:t==='Hậu cần'?2:0,defense:t==='Phòng thủ'?2:0,siege:t==='Công thành'?2:0,mobility:t==='Cơ động'?2:0}}
 function rel(a,b){return diplomacy[a]?.[b]}
