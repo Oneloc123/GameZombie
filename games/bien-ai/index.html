@@ -346,23 +346,55 @@ return best}
 function aiChooseBuilding(o){
 const n=nat[o],farms=farmArea(o),farmProduction=farms*.09+bs.filter(b=>b.o===o&&b.t==='T').length*.15+bs.filter(b=>b.o===o&&b.t==='P').length*.08;
 const foodUse=n.foodUse||Math.max(.1,n.pop*.002+militaryNeed(o)*.018),foodMonths=aiFoodMonths(o);
+const activeWars=nat.map((v,i)=>i).filter(i=>i!==o&&atWar(o,i));
 if(!has(o,'K'))return'K';
 if(!has(o,'T'))return'T';
 if((farmProduction<foodUse*1.15&&foodMonths<150)||n.food<Math.max(700,foodUse*90)||farms<24)return'F';
+const forts=bs.filter(b=>b.o===o&&b.t==='D').length;
+if(activeWars.length&&n.gold>650&&forts<(cfg.dif===2?4:cfg.dif===1?3:2))return'D';
+const barracks=bs.filter(b=>b.o===o&&b.t==='K').length;
+if(n.gold>(cfg.dif===2?500:700)&&barracks<(cfg.dif===2?4:cfg.dif===1?3:2))return'K';
 if((n.logistics||0)<(n.demand||0)*1.08&&farms>20&&!has(o,'H'))return'H';
-if(n.wood<170&&!has(o,'L'))return'L';if(n.stone<130&&!has(o,'Q'))return'Q';
+if(n.wood<170&&!has(o,'L'))return'L';
+if(n.stone<130&&!has(o,'Q'))return'Q';
 if(!has(o,'P')&&bs.some(b=>b.o===o&&[-1,1,-W,W].some(d=>ter[b.i+d]===0)))return'P';
-if(n.pop>n.cap*.72&&bs.filter(b=>b.o===o&&b.t==='T').length<3)return'T';
-if((n.logistics||0)<(n.demand||0)*.9&&bs.filter(b=>b.o===o&&b.t==='H').length<2)return'H';
-if(n.gold>950){const options=[];if(farmProduction<foodUse*1.6)options.push('F');if(bs.filter(b=>b.o===o&&b.t==='T').length<3)options.push('T');if(n.wood<400)options.push('L');if(n.stone<300)options.push('Q');if(n.logistics<n.demand*1.4)options.push('H');if(!has(o,'K')||n.cells>800)options.push('K');if(options.length)return options[(tick+o*7)%options.length]}
+if(n.pop>n.cap*.72&&bs.filter(b=>b.o===o&&b.t==='T').length<(cfg.dif===2?5:3))return'T';
+if((n.logistics||0)<(n.demand||0)*.9&&bs.filter(b=>b.o===o&&b.t==='H').length<(cfg.dif===2?4:2))return'H';
+if(n.gold>(cfg.dif===2?650:950)){
+ const options=[];
+ if(farmProduction<foodUse*1.6)options.push('F');
+ if(bs.filter(b=>b.o===o&&b.t==='T').length<(cfg.dif===2?5:3))options.push('T');
+ if(n.wood<500)options.push('L');
+ if(n.stone<380)options.push('Q');
+ if(n.logistics<n.demand*1.4)options.push('H');
+ if(bs.filter(b=>b.o===o&&b.t==='K').length<(cfg.dif===2?5:3))options.push('K');
+ if(activeWars.length&&forts<(cfg.dif===2?5:3))options.push('D');
+ if(options.length)return options[(tick+o*7)%options.length];
+}
 return null}
 function aiTryBuild(o){
-if(used(o)>=limit(o))return false;const n=nat[o],type=aiChooseBuilding(o);if(!type)return false;
-const foodUse=n.foodUse||Math.max(.1,n.pop*.002+militaryNeed(o)*.018),farmShort=farmArea(o)<24||n.food<Math.max(700,foodUse*90),tried=new Set(),choices=[type,...(farmShort&&type!=='F'?['F']:[]),'L','Q','H','T','K','P'];
-for(const t of choices){if(tried.has(t))continue;tried.add(t);if(t==='F'){if(aiBuildFarm(o))return true;continue}
-if(!B[t]||n.gold<B[t][2])continue;const i=aiBuildSite(o,t);if(i>=0&&build(o,t,i))return true}
+if(used(o)>=limit(o))return false;
+const n=nat[o],type=aiChooseBuilding(o);
+if(!type)return false;
+const foodUse=n.foodUse||Math.max(.1,n.pop*.002+militaryNeed(o)*.018),farmShort=farmArea(o)<24||n.food<Math.max(700,foodUse*90);
+const choices=[type,...(farmShort&&type!=='F'?['F']:[]),'L','Q','H','T','K','P','D'];
+const tried=new Set();
+for(const t of choices){
+ if(tried.has(t))continue;
+ tried.add(t);
+ if(t==='F'){if(aiBuildFarm(o))return true;continue}
+ if(!B[t]||n.gold<B[t][2])continue;
+ const i=aiBuildSite(o,t);
+ if(i>=0&&build(o,t,i))return true;
+}
 return false}
-function aiCanMobilize(o){const n=nat[o],farm=farmArea(o),months=aiFoodMonths(o);return has(o,'T')&&(farm>=14||(months>180&&n.food>1100))&&months>90&&(n.gold||0)>=180&&(n.supplyRatio??1)>.48}
+function aiCanMobilize(o){
+const n=nat[o],farm=farmArea(o),months=aiFoodMonths(o);
+const minMonths=cfg.dif===2?26:cfg.dif===1?42:58;
+const minGold=cfg.dif===2?80:cfg.dif===1?120:160;
+const minSupply=cfg.dif===2?.32:cfg.dif===1?.40:.48;
+return has(o,'T')&&(farm>=10||(months>minMonths*1.45&&n.food>650))&&months>minMonths&&(n.gold||0)>=minGold&&(n.supplyRatio??1)>minSupply
+}
 function aiChooseFrontier(o,from){
 const candidates=[];
 for(let i=0;i<N;i++)if(own[i]===o){const x=i%W;for(const d of [-1,1,-W,W]){const j=i+d;if(j<0||j>=N||Math.abs(j%W-x)>1||own[j]!==-1||!pass(j,o)||ter[j]===5)continue;
@@ -370,66 +402,152 @@ for(let i=0;i<N;i++)if(own[i]===o){const x=i%W;for(const d of [-1,1,-W,W]){const
  const d0=dist(j%W,j/W|0,from.x,from.y);if(d0>18)continue;const enemyNear=bs.some(b=>b.o!==o&&dist(j%W,j/W|0,b.x,b.y)<12),score=bonus-d0*.14-(enemyNear?15:0)+R()*2;
  let k=0;while(k<candidates.length&&candidates[k].score>score)k++;if(k<8){candidates.splice(k,0,{i:j,score});if(candidates.length>8)candidates.pop()}}}
 return candidates.map(v=>v.i)}
+function aiExpandTerritory(o,maxOrders=1){
+if(maxOrders<=0||!aiCanMobilize(o))return 0;
+if(!aiBorderContacts(o).hasNeutral)return 0;
+const claimed=[];
+let orders=0;
+function send(from,makeArmy=false){
+ if(orders>=maxOrders)return false;
+ const options=aiChooseFrontier(o,from),start=(from.y|0)*W+(from.x|0);
+ for(const i of options){
+  const x=i%W,y=i/W|0;
+  if(claimed.some(j=>dist(j%W,j/W|0,x,y)<7))continue;
+  if(dist(from.x,from.y,x,y)>18||!route(start,i,o))continue;
+  const result=makeArmy?raise(o,i,from):order(from,i);
+  if(result){claimed.push(i);orders++;return true}
+ }
+ return false;
+}
+const idle=armies.filter(a=>a.o===o&&a.n>16&&a.path.length===0&&(a.supplyLevel??1)>.2)
+ .sort((a,b)=>(b.supplyLevel??1)-(a.supplyLevel??1));
+for(const a of idle){if(orders>=maxOrders)break;send(a,false)}
+if(orders<maxOrders){
+ const threshold=cfg.dif===2?48:cfg.dif===1?62:80;
+ const ready=camps(o).filter(c=>c.g>threshold).sort((a,b)=>b.g-a.g);
+ for(const camp of ready){if(orders>=maxOrders)break;if(send(camp,true))break}
+}
+return orders;
+}
 function aiAttackTarget(o,enemy,from){
 const targets=bs.filter(b=>b.o===enemy),rank=b=>({D:92,C:86,P:48,T:38,K:35,H:24,Q:18,L:18,F:12}[b.t]||10);
 return targets.map(b=>{const d=dist(from.x,from.y,b.x,b.y),guard=bs.filter(x=>x.o===enemy&&x.t==='D'&&dist(x.x,x.y,b.x,b.y)<5).length;return{b,score:rank(b)-d*.62-guard*(b.t==='D'?0:24)}}).sort((a,b)=>b.score-a.score)[0]?.b||null}
 function aiDiplomaticTurn(o,contacts,myPower,foodMonths){
-const n=nat[o],memory=n.aiState||(n.aiState={}),interval=cfg.dif===2?115:cfg.dif===1?175:250;
-if(tick-(memory.diplomacyTick??-9999)<interval)return;memory.diplomacyTick=tick;
+const n=nat[o],memory=n.aiState||(n.aiState={}),interval=cfg.dif===2?45:cfg.dif===1?65:90;
+if(tick-(memory.diplomacyTick??-9999)<interval)return;
+memory.diplomacyTick=tick;
 const enemies=nat.map((v,i)=>i).filter(i=>i!==o&&nat[i].cells>0),wars=enemies.filter(e=>atWar(o,e));
-if(wars.length){const weakest= wars.map(e=>({e,ratio:nationPower(e)/Math.max(1,myPower)})).sort((a,b)=>b.ratio-a.ratio)[0];
- if(weakest&&(foodMonths<50||weakest.ratio>1.28||wars.length>1&&foodMonths<100)){
-   if(rel(o,weakest.e).war)proposeDiplomacy(o,weakest.e,'ceasefire');return}
- // Hỗ trợ đồng minh đang chịu chiến tranh nếu kho lương và đồn trú cho phép.
- const ally=enemies.find(e=>rel(o,e)?.alliance&&nat[e].food<nat[e].foodUse*35&&camps(o).some(c=>c.g>100));
- if(ally&&foodMonths>90&&n.food>500)proposeDiplomacy(o,ally,'support');return}
-// Tìm đối thủ tiếp giáp yếu hơn; không tự ý phá liên minh hoặc hiệp ước không xâm lược.
-const possible=enemies.filter(e=>contacts[e]>0&&!rel(o,e)?.alliance&&rel(o,e)?.napUntil<=tick&&rel(o,e)?.trust<48)
- .map(e=>({e,ratio:myPower/Math.max(1,nationPower(e)),contact:contacts[e]})).sort((a,b)=>(b.contact*2+b.ratio*18)-(a.contact*2+a.ratio*18));
-const maxWars=cfg.dif===2?2:1,warThreshold=cfg.dif===2?1.22:cfg.dif===1?1.38:1.58;
-if(possible.length&&wars.length<maxWars&&possible[0].ratio>warThreshold&&foodMonths>(cfg.dif===2?55:85)&&n.supplyRatio>.62&&camps(o).some(c=>c.g>90)){
- proposeDiplomacy(o,possible[0].e,'war');return}
-// Tạo liên minh với quốc gia đáng tin cậy khi xuất hiện một cường quốc gây sức ép.
-const strongEnemies=enemies.filter(e=>contacts[e]>0&&nationPower(e)>myPower*1.12).sort((a,b)=>nationPower(b)-nationPower(a));
-if(strongEnemies.length){const threat=strongEnemies[0],friend=enemies.filter(e=>e!==threat&&!atWar(o,e)&&!rel(o,e)?.alliance&&rel(o,e)?.trust>53)
- .sort((a,b)=>nationPower(b)-nationPower(a))[0];if(friend){proposeDiplomacy(o,friend,'alliance');return}
- const r=rel(o,threat);if(r.napUntil<=tick&&!r.war&&r.trust>25){proposeDiplomacy(o,threat,'nap');return}}
-// Giao thương khi không có chiến tranh và ngân khố đủ dư địa.
-if(foodMonths>80&&n.gold>350){const partner=enemies.filter(e=>!atWar(o,e)&&rel(o,e)?.tradeUntil<=tick&&rel(o,e)?.trust>38)
- .sort((a,b)=>rel(o,b).trust-rel(o,a).trust)[0];if(partner)proposeDiplomacy(o,partner,'trade')}
+if(wars.length){
+ const strongest=wars.map(e=>({e,ratio:nationPower(e)/Math.max(1,myPower)})).sort((a,b)=>b.ratio-a.ratio)[0];
+ const critical=strongest&&(cfg.dif===2
+  ? foodMonths<14&&(strongest.ratio>1.75||wars.length>=4)
+  : cfg.dif===1
+   ? foodMonths<25&&(strongest.ratio>1.6||wars.length>=3)
+   : foodMonths<36&&(strongest.ratio>1.7||wars.length>=2));
+ if(critical&&rel(o,strongest.e).war){proposeDiplomacy(o,strongest.e,'ceasefire');return}
+ const ally=enemies.find(e=>rel(o,e)?.alliance&&nat[e].food<(nat[e].foodUse||1)*35&&camps(o).some(c=>c.g>100));
+ if(ally&&foodMonths>60&&n.food>500&&cfg.dif!==2)proposeDiplomacy(o,ally,'support');
+ return;
+}
+const trustLimit=cfg.dif===2?82:cfg.dif===1?70:60;
+const possible=enemies.filter(e=>{
+ const r=rel(o,e);
+ const activeAlliance=r?.alliance&&(!r.allianceUntil||r.allianceUntil>tick);
+ return contacts[e]>0&&!activeAlliance&&(r?.napUntil||0)<=tick&&(r?.trust??100)<trustLimit;
+}).map(e=>({e,ratio:myPower/Math.max(1,nationPower(e)),contact:contacts[e]}))
+ .sort((a,b)=>(b.contact*2+b.ratio*20)-(a.contact*2+a.ratio*20));
+const maxWars=cfg.dif===2?5:cfg.dif===1?3:2;
+const warThreshold=cfg.dif===2?.82:cfg.dif===1?.94:1.06;
+const foodThreshold=cfg.dif===2?25:cfg.dif===1?45:60;
+const supplyThreshold=cfg.dif===2?.32:cfg.dif===1?.40:.50;
+const campThreshold=cfg.dif===2?48:cfg.dif===1?60:78;
+if(possible.length&&wars.length<maxWars&&possible[0].ratio>warThreshold&&foodMonths>foodThreshold&&(n.supplyRatio??1)>supplyThreshold&&camps(o).some(c=>c.g>campThreshold)){
+ proposeDiplomacy(o,possible[0].e,'war');
+ return;
+}
+const strongEnemies=enemies.filter(e=>contacts[e]>0&&nationPower(e)>myPower*1.05&&!atWar(o,e))
+ .sort((a,b)=>nationPower(b)-nationPower(a));
+if(strongEnemies.length){
+ const threat=strongEnemies[0],friend=enemies.filter(e=>{
+  const r=rel(o,e);
+  return e!==threat&&!atWar(o,e)&&!(r?.alliance&&(!r.allianceUntil||r.allianceUntil>tick))&&(r?.trust||0)>48;
+ }).sort((a,b)=>nationPower(b)-nationPower(a))[0];
+ if(friend){proposeDiplomacy(o,friend,'alliance');return}
+ const r=rel(o,threat);
+ if((r.napUntil||0)<=tick&&!r.war&&r.trust>25){proposeDiplomacy(o,threat,'nap');return}
+}
+if(foodMonths>60&&n.gold>300&&cfg.dif!==2){
+ const partner=enemies.filter(e=>!atWar(o,e)&&(rel(o,e)?.tradeUntil||0)<=tick&&rel(o,e)?.trust>38)
+  .sort((a,b)=>rel(o,b).trust-rel(o,a).trust)[0];
+ if(partner)proposeDiplomacy(o,partner,'trade');
+}
 }
 function strategicAI(o){
 const n=nat[o];if(!n||!n.cells)return;
-const {contacts,hasNeutral}=aiBorderContacts(o),myPower=nationPower(o),foodMonths=aiFoodMonths(o),wars=nat.map((v,i)=>i).filter(i=>i!==o&&atWar(o,i));
-// AI duy trì kinh tế và hậu cần trước khi tăng quy mô quân đội.
-if(!n.aiState)n.aiState={diplomacyTick:-9999,lastBuild:-9999,lastOrder:-9999};
+const hard=cfg.dif===2,normal=cfg.dif===1;
+const {contacts,hasNeutral}=aiBorderContacts(o),myPower=nationPower(o),foodMonths=aiFoodMonths(o);
+const wars=nat.map((v,i)=>i).filter(i=>i!==o&&atWar(o,i));
+if(!n.aiState)n.aiState={diplomacyTick:-9999,lastBuild:-9999,lastOrder:-9999,lastRecruit:-9999};
+const state=n.aiState;
 aiDiplomaticTurn(o,contacts,myPower,foodMonths);
-if(tick-(n.aiState.lastBuild??-9999)>=(cfg.dif===2?35:cfg.dif===1?55:85)){
- n.aiState.lastBuild=tick;
+const buildEvery=hard?15:normal?22:30;
+if(tick-(state.lastBuild??-9999)>=buildEvery){
+ state.lastBuild=tick;
  if(used(o)<limit(o))aiTryBuild(o);
 }
-// Công sự ở nút biên giới có giao tranh, nhưng không rút quá nhiều quân khỏi quân đoàn.
-if(wars.length&&tick%95===o%95){
- const exposed=armies.filter(a=>a.o===o&&a.n>78&&a.path.length===0).sort((a,b)=>b.n-a.n)[0];
- if(exposed){const nearEnemy=bs.filter(b=>wars.includes(b.o)&&dist(b.x,b.y,exposed.x,exposed.y)<24).length;
-  if(nearEnemy){const i=(exposed.y|0)*W+(exposed.x|0);build(o,'D',i)}}}
-// Ưu tiên đánh mục tiêu quân sự có giá trị; nếu thiếu quân thì gom lực lượng từ doanh trại lớn.
+if(wars.length&&tick%(hard?35:normal?50:65)===o%(hard?35:normal?50:65)&&used(o)<limit(o)){
+ const exposed=armies.filter(a=>a.o===o&&a.n>55&&a.path.length===0).sort((a,b)=>b.n-a.n)[0];
+ if(exposed){
+  const danger=bs.filter(b=>b.o===o&&(b.t==='C'||b.t==='H'||b.t==='K')&&dist(b.x,b.y,exposed.x,exposed.y)<20).length;
+  const enemyNear=bs.some(b=>wars.includes(b.o)&&dist(b.x,b.y,exposed.x,exposed.y)<23);
+  if(enemyNear&&danger>0)build(o,'D',(exposed.y|0)*W+(exposed.x|0));
+ }
+}
 if(wars.length){
- const enemy= wars.map(e=>({e,score:contacts[e]*3+Math.max(0,1.5-nationPower(e)/Math.max(1,myPower))*12+R()*2})).sort((a,b)=>b.score-a.score)[0].e;
- const idle=armies.filter(a=>a.o===o&&a.n>18&&a.path.length===0).sort((a,b)=>(b.supplyLevel||0)-(a.supplyLevel||0));
- let acted=false;
- for(const a of idle){if((a.supplyLevel??1)<.3)continue;const target=aiAttackTarget(o,enemy,a),start=(a.y|0)*W+(a.x|0);if(target&&dist(a.x,a.y,target.x,target.y)<95&&route(start,target.i,o)&&order(a,target.i)){acted=true;break}}
- if(!acted&&aiCanMobilize(o)){const camp=camps(o).filter(c=>c.g>82).sort((a,b)=>b.g-a.g)[0],target=camp&&aiAttackTarget(o,enemy,camp);
-  if(camp&&target&&foodMonths>70&&dist(camp.x,camp.y,target.x,target.y)<95&&route((camp.y|0)*W+(camp.x|0),target.i,o))raise(o,target.i,camp)}
- // Nếu quân địch xâm nhập sâu, ưu tiên chặn một đạo quân gần thủ đô hoặc kho tiếp tế.
- const intruder=armies.filter(a=>a.o===enemy&&dist(a.x,a.y,bs.find(b=>b.o===o&&b.t==='C')?.x||0,bs.find(b=>b.o===o&&b.t==='C')?.y||0)<65).sort((a,b)=>b.n-a.n)[0];
- if(intruder){const defender=armies.filter(a=>a.o===o&&a.path.length===0&&a.n>20).sort((a,b)=>dist(a.x,a.y,intruder.x,intruder.y)-dist(b.x,b.y,intruder.x,intruder.y))[0];
-  if(defender&&armyPower(defender)>armyPower(intruder)*.78)order(defender,(intruder.y|0)*W+(intruder.x|0));}
- return}
-// Thời bình: mở rộng vùng đất trung lập theo hành lang dễ tiếp tế, không lao vào núi tuyết.
-const idle=armies.filter(a=>a.o===o&&a.n>16&&a.path.length===0).sort((a,b)=>(b.supplyLevel||0)-(a.supplyLevel||0));
-if(aiCanMobilize(o)&&idle.length){const a=idle[0],options=aiChooseFrontier(o,a),start=(a.y|0)*W+(a.x|0);for(const i of options.slice(0,3))if(route(start,i,o)&&order(a,i))return}
-if(aiCanMobilize(o)&&hasNeutral){const camp=camps(o).filter(c=>c.g>78).sort((a,b)=>b.g-a.g)[0];if(camp){const options=aiChooseFrontier(o,camp),start=(camp.y|0)*W+(camp.x|0);for(const i of options.slice(0,3))if(route(start,i,o)&&raise(o,i,camp))return}}
+ const priorities=wars.map(e=>({
+  e,
+  ratio:nationPower(e)/Math.max(1,myPower),
+  score:contacts[e]*4+Math.max(0,1.7-nationPower(e)/Math.max(1,myPower))*15+R()*2
+ })).sort((a,b)=>b.score-a.score);
+ const idle=armies.filter(a=>a.o===o&&a.n>18&&a.path.length===0&&(a.supplyLevel??1)>.24)
+  .sort((a,b)=>((b.supplyLevel??1)*1.2+Math.min(1,b.n/100))-((a.supplyLevel??1)*1.2+Math.min(1,a.n/100)));
+ const attackLimit=hard?3:normal?2:1;
+ const attackRange=Math.max(120,Math.min(240,W*1.2));
+ let attacks=0;
+ for(const a of idle){
+  if(attacks>=attackLimit)break;
+  const start=(a.y|0)*W+(a.x|0);
+  for(const targetNation of priorities){
+   const target=aiAttackTarget(o,targetNation.e,a);
+   if(!target||dist(a.x,a.y,target.x,target.y)>attackRange||!route(start,target.i,o))continue;
+   if(order(a,target.i)){attacks++;break}
+  }
+ }
+ const recruitEvery=hard?28:normal?42:60;
+ if(aiCanMobilize(o)&&tick-(state.lastRecruit??-9999)>=recruitEvery){
+  const readyCamps=camps(o).filter(c=>c.g>(hard?48:normal?62:80)).sort((a,b)=>b.g-a.g);
+  let recruited=false;
+  for(const camp of readyCamps){
+   for(const targetNation of priorities){
+    const target=aiAttackTarget(o,targetNation.e,camp),start=(camp.y|0)*W+(camp.x|0);
+    if(!target||dist(camp.x,camp.y,target.x,target.y)>attackRange||!route(start,target.i,o))continue;
+    if(raise(o,target.i,camp)){state.lastRecruit=tick;recruited=true;break}
+   }
+   if(recruited)break;
+  }
+ }
+ const capital=bs.find(b=>b.o===o&&b.t==='C');
+ const intruder=capital?armies.filter(a=>wars.includes(a.o)&&dist(a.x,a.y,capital.x,capital.y)<65)
+  .sort((a,b)=>b.n-a.n)[0]:null;
+ if(intruder){
+  const defender=armies.filter(a=>a.o===o&&a.path.length===0&&a.n>20)
+   .sort((a,b)=>dist(a.x,a.y,intruder.x,intruder.y)-dist(b.x,b.y,intruder.x,intruder.y))[0];
+  if(defender&&armyPower(defender)>armyPower(intruder)*.72)order(defender,(intruder.y|0)*W+(intruder.x|0));
+ }
+ if(hasNeutral)aiExpandTerritory(o,hard?2:1);
+ return;
+}
+if(hasNeutral)aiExpandTerritory(o,hard?3:normal?2:1);
 }
 // AI chiến lược mới thay thế bộ ra quyết định ngẫu nhiên cũ.
 ai=function(o){strategicAI(o)};
