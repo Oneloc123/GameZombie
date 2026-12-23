@@ -227,7 +227,7 @@ const NC=['#e8332f','#2f6ff0','#f2c318','#a23fd1','#ff7a12','#19c4b6','#ff5fa2',
 const cfg={ai:10,dif:1,gold:800,nb:0,mt:1},DIF=[{iv:60,mul:.7,atk:.07},{iv:30,mul:1,atk:.15},{iv:15,mul:1.5,atk:.35}];
 const B={C:['Thủ đô','♛',1500],K:['Doanh trại','⚔',300],F:['Trồng trọt','🌾',0],T:['Thị trấn','⌂',400],P:['Hải cảng','⚓',500],D:['Pháo đài','♜',1500],G:['Trường thành','🧱',12],Q:['Mỏ đá','⛏',250],L:['Khu gỗ','🪓',250],H:['Kho tiếp tế','▤',300],R:['Đường bộ','━',15],V:['Cầu gỗ','╫',55]};
 const limit=o=>Math.max(3,Math.floor((6+Math.floor(Math.max(0,nat[o]?.cells||0)/180))/2)),used=o=>bs.filter(b=>b.o==o&&b.t!=='C'&&b.t!=='G').length+new Set(bs.filter(b=>b.o==o&&b.t==='G').map(b=>b.wallGroup||b.id)).size,adj=(i,a,b)=>{for(let v=-2;v<=2;v++)for(let u=-2;u<=2;u++){const q=ter[i+v*W+u];if(q==a||q==b)return true}return false};
-let peaceUntil=0,snow=new Uint8Array(N),ter=new Uint8Array(N),own,nat,bs,armies,ships,battles=[],sieges=[],nextArmyId=1,nextBattleId=1,nextStructureId=1,nextSiegeId=1,wallDraft=null,mode='play',tool='atk',brush=6,paint=1,paused=false,z=4,ox=0,oy=0,drag,tick=0,sel;
+let peaceUntil=0,snow=new Uint8Array(N),ter=new Uint8Array(N),riverPaths=[],riverMask=new Uint8Array(N),own,nat,bs,armies,ships,battles=[],sieges=[],nextArmyId=1,nextBattleId=1,nextStructureId=1,nextSiegeId=1,wallDraft=null,mode='play',tool='atk',brush=6,paint=1,paused=false,z=4,ox=0,oy=0,drag,tick=0,sel;
 let localPlayer=0,roadOwner,bridgeOwner,roadCells=[],bridgeCells=[],logMaps=[],logSources=[],logisticsView=false,diplomacy=[],pendingOffers=[],eventLog=[],worldEvents=[],victoryMode='conquest',victoryProgress=0,net={role:null,peer:null,connections:[],hostConn:null,room:'',players:{},lastSent:0},humanPlayers={},recruitPlan={inf:45,spear:20,archer:20,cav:10,siege:0,scout:5},taxSlider=10,lastEconomy={},lastLogisticsTick=0,lastEventTick=0;
 const UNIT={inf:{name:'Bộ binh',cost:3,food:1,atk:1,def:1,speed:1,terrain:1},spear:{name:'Giáo binh',cost:4,food:1.1,atk:1.15,def:1.3,speed:.9,terrain:1.1},archer:{name:'Cung thủ',cost:4,food:.9,atk:1.35,def:.65,speed:.9,terrain:.8},cav:{name:'Kỵ binh',cost:9,food:1.5,atk:1.5,def:1.05,speed:1.65,terrain:1.2},siege:{name:'Công thành',cost:13,food:2,atk:2.2,def:.55,speed:.55,terrain:1.5},scout:{name:'Trinh sát',cost:5,food:.6,atk:.65,def:.55,speed:1.8,terrain:.6},convoy:{name:'Xe hậu cần',cost:6,food:2.2,atk:.2,def:.8,speed:.7,terrain:.9}};
 const TREATY_TICKS={alliance:2400,nap:1800,borders:1500,trade:1800,tribute:1600};
@@ -241,7 +241,7 @@ for(let k=0;k<2000&&big.length<nb;k++){const x=W*(.1+R()*.8),y=H*(.12+R()*.76),r
 for(let k=0;k<2000&&isle.length<ni;k++){const x=R()*W,y=R()*H,r=6+R()*R()*30,p=[x,y,r,R()*3.14,.6+R()];if(big.every(b=>e(x,y,b)>1+(r+6)/b[2])&&isle.every(([u,v,q])=>dist(x,y,u,v)>q+r+6))isle.push(p)}
 for(let i=0;i<N;i++){let x=i%W,y=i/W|0;const X=x+(a(x/sc,y/sc)-.5)*wp,Y=y+(a(x/sc+31,y/sc+17)-.5)*wp,d=big.map(b=>e(X,Y,b)).sort((p,q)=>p-q);el[i]=d[0]<1&&(d[1]??9)-d[0]>.12||isle.some(b=>Math.abs(X-b[0])<b[2]*1.7&&Math.abs(Y-b[1])<b[2]*1.7&&e(X,Y,b)<1)?1:0;mt[i]=1-Math.abs(r(x/24,y/24,4)*2.1-1)+.25*m(x/40,y/40)}
 const sea=.5,land=mt.filter((v,i)=>el[i]>=sea).sort((p,q)=>p-q),mc=land[land.length*[.68,.46,.28][cfg.mt]|0],sn=land[land.length*[.97,.91,.82][cfg.mt]|0];
-for(let i=0;i<N;i++){let x=i%W,y=i/W|0,w=m(x/45+9,y/45);ter[i]=el[i]<sea?0:mt[i]>sn?5:mt[i]>mc?4:w<.37?3:w>.54?2:1}carve();render()}
+for(let i=0;i<N;i++){let x=i%W,y=i/W|0,w=m(x/45+9,y/45);ter[i]=el[i]<sea?0:mt[i]>sn?5:mt[i]>mc?4:w<.37?3:w>.54?2:1}carve();generateRivers();render()}
 // Mở các thung lũng hẹp xuyên qua dãy núi tuyết, theo hướng ngắn nhất
 function carve(){const seen=new Uint8Array(N),made=[];
 for(let s=0;s<N;s++){if(ter[s]!=5||seen[s])continue;const c=[s];seen[s]=1;for(const i of c)for(const d of[-1,1,-W,W]){const j=i+d;if(ter[j]==5&&!seen[j]){seen[j]=1;c.push(j)}}
@@ -253,6 +253,81 @@ if(!best)continue;const{dx,dy,p,n}=best,ph=R()*7;
 for(let t=-n;t<=p;t+=.5){const o=Math.sin((t+n)/(p+n)*Math.PI)*Math.sin(t*.22+ph)*3.5,X=Math.round(x+dx*t-dy*o),Y=Math.round(y+dy*t+dx*o);
 for(let v=-1;v<=1;v++)for(let u=-1;u<=1;u++){const j=(Y+v)*W+X+u;if(inb(X+u,Y+v)&&(ter[j]==4||ter[j]==5))ter[j]=6}}
 made.push([x,y]);need--}}}
+function generateRivers(){
+ riverPaths=[];riverMask=new Uint8Array(N);
+ const seaDist=new Int16Array(N);seaDist.fill(32767);const queue=new Int32Array(N);let head=0,tail=0;
+ for(let i=0;i<N;i++)if(ter[i]===0){seaDist[i]=0;queue[tail++]=i}
+ while(head<tail){
+  const i=queue[head++],x=i%W,d=seaDist[i]+1;
+  if(x>0&&seaDist[i-1]>d){seaDist[i-1]=d;queue[tail++]=i-1}
+  if(x<W-1&&seaDist[i+1]>d){seaDist[i+1]=d;queue[tail++]=i+1}
+  if(i>=W&&seaDist[i-W]>d){seaDist[i-W]=d;queue[tail++]=i-W}
+  if(i<N-W&&seaDist[i+W]>d){seaDist[i+W]=d;queue[tail++]=i+W}
+ }
+ const sources=[];
+ for(let i=0;i<N;i++)if(ter[i]>0&&ter[i]!==5&&seaDist[i]>=24&&seaDist[i]<=130)sources.push(i);
+ if(!sources.length)return;
+ const desired=Math.max(5,Math.min(14,Math.round(N/32000))),starts=[],dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+ for(let made=0,tries=0;made<desired&&tries<desired*70;tries++){
+  const start=sources[R()*sources.length|0],sx=start%W,sy=start/W|0;
+  if(starts.some(i=>dist(sx,sy,i%W,i/W|0)<26)||riverMask[start])continue;
+  const seen=new Uint8Array(N),path=[start];seen[start]=1;let cur=start,px=0,py=0,stagnant=0;
+  while(path.length<300&&seaDist[cur]>1){
+   const x=cur%W,y=cur/W|0,dc=seaDist[cur],candidates=[];
+   for(const[dx,dy]of dirs){
+    const nx=x+dx,ny=y+dy;if(!inb(nx,ny))continue;
+    const j=ny*W+nx,ds=seaDist[j];
+    if(ter[j]===0||ter[j]===5||seen[j]||riverMask[j]||ds>dc+1||(stagnant>=4&&ds>=dc))continue;
+    const align=px||py?1-(dx*px+dy*py)/(Math.hypot(dx,dy)*Math.hypot(px,py)):0;
+    const score=ds*.72+align*1.3+(ter[j]===4?.45:0)+(ter[j]===3?.12:0)+R()*2.1;
+    candidates.push({j,dx,dy,ds,score});
+   }
+   if(!candidates.length)break;
+   candidates.sort((a,b)=>a.score-b.score);
+   let next=candidates[0];if(candidates[1]&&R()<.24)next=candidates[1];if(candidates[2]&&R()<.07)next=candidates[2];
+   seen[next.j]=1;path.push(next.j);stagnant=next.ds>=dc?stagnant+1:0;cur=next.j;px=next.dx;py=next.dy;
+  }
+  if(path.length<24||seaDist[path[path.length-1]]>1)continue;
+  riverPaths.push(path);starts.push(start);for(const i of path)riverMask[i]=1;made++;
+ }
+}
+function rebuildRiverMask(paths){
+ riverPaths=(Array.isArray(paths)?paths:[]).slice(0,32).map(p=>Array.isArray(p)?p.map(Number).filter(i=>Number.isInteger(i)&&i>=0&&i<N).slice(0,N):[]).filter(p=>p.length>1);
+ refreshRiverMask();
+}
+function refreshRiverMask(){
+ riverMask=new Uint8Array(N);
+ for(const path of riverPaths)for(const i of path)if(ter[i]>0&&ter[i]!==5)riverMask[i]=1;
+}
+function riverBlocksLine(from,to){
+ if(from<0||to<0||from>=N||to>=N)return false;
+ let x0=from%W,y0=from/W|0,x1=to%W,y1=to/W|0;
+ const dx=Math.abs(x1-x0),sx=x0<x1?1:-1,dy=-Math.abs(y1-y0),sy=y0<y1?1:-1;let err=dx+dy;
+ while(true){
+  if(riverMask[y0*W+x0])return true;
+  if(x0===x1&&y0===y1)break;
+  const e2=2*err;if(e2>=dy){err+=dy;x0+=sx}if(e2<=dx){err+=dx;y0+=sy}
+ }
+ return false;
+}
+function drawRivers(ctx){
+ if(!riverPaths.length)return;
+ ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+ const stroke=path=>{
+  if(path.length<2)return;
+  ctx.beginPath();ctx.moveTo(path[0]%W+.5,(path[0]/W|0)+.5);
+  for(let k=1;k<path.length;k++)ctx.lineTo(path[k]%W+.5,(path[k]/W|0)+.5);
+  ctx.strokeStyle='#102f43';ctx.lineWidth=3.4/z;ctx.stroke();
+  ctx.strokeStyle='#238fc4';ctx.lineWidth=2.15/z;ctx.stroke();
+  ctx.strokeStyle='#a4eaff';ctx.lineWidth=.48/z;ctx.stroke();
+ };
+ for(const river of riverPaths){
+  let segment=[];
+  for(const i of river){if(riverMask[i])segment.push(i);else{stroke(segment);segment=[]}}
+  stroke(segment);
+ }
+ ctx.restore();
+}
 let TX;
 function makeTex(){const T=new Float32Array(1<<18);for(const[st,am]of[[64,.45],[16,.28],[4,.17],[1,.1]]){const m=512/st,G=Float32Array.from({length:m*m},R);
 for(let y=0;y<512;y++)for(let x=0;x<512;x++){const i=x/st|0,j=y/st|0,u=x/st-i,v=y/st-j,k=(i+1)%m,l=(j+1)%m,a=G[j*m+i],c=G[l*m+i];T[y*512+x]+=am*((a+(G[j*m+k]-a)*u)*(1-v)+(c+(G[l*m+k]-c)*u)*v)}}return T}
@@ -291,11 +366,11 @@ function siegeApproachRange(b){return b?.t==='G'?3.1:b?.t==='D'?4.2:3.3}
 function beginSiege(a,target){if(!a||a.siegeId||!target||target.hp<=0||!atWar(a.o,target.o))return;ensureArmyId(a);let siege=sieges.find(v=>v.targetId===target.id);if(!siege){siege={id:nextSiegeId++,targetId:target.id,attackerIds:[],startedAt:tick};sieges.push(siege);logEvent(NN[a.o]+' bắt đầu công thành '+(B[target.t]?.[0]||'công trình')+' của '+NN[target.o]+'.')}if(!siege.attackerIds.includes(a.id))siege.attackerIds.push(a.id);a.siegeId=siege.id;a.siegeTarget=target.id;a.siegeResumePath=(a.path||[]).slice();a.path=[];a.voy=null;a.join=null;a.move=0;if(a.o===localPlayer)say('Bắt đầu công thành '+(B[target.t]?.[0]||'công trình')+'!')}
 function updateSieges(){const active=new Set(),keep=[];for(const siege of sieges){const target=bs.find(b=>b.id===siege.targetId&&!b.dead&&b.hp>0);if(!target){for(const a of armies)if(a.siegeId===siege.id){delete a.siegeId;delete a.siegeTarget;a.path=a.siegeResumePath||[];delete a.siegeResumePath}continue}const attackers=(siege.attackerIds||[]).map(id=>armies.find(a=>a.id===id)).filter(a=>a&&a.n>0&&a.siegeId===siege.id&&a.o!==target.o&&atWar(a.o,target.o));siege.attackerIds=attackers.map(a=>a.id);if(!attackers.length){for(const a of armies)if(a.siegeId===siege.id){delete a.siegeId;delete a.siegeTarget;delete a.siegeResumePath;a.path=[]}continue}active.add(target.id);const damage=attackers.reduce((sum,a)=>sum+3+Math.sqrt(Math.max(0,armyPower(a)))*1.15+(a.units?.siege||0)*.45+a.n*.015,0)*1.6;target.hp=Math.max(0,target.hp-damage);if(target.hp<=0){target.dead=1;captureLand(attackers[0].o,target);logEvent(NN[target.o]+' mất '+(B[target.t]?.[0]||'công trình')+' sau cuộc công thành.');if(target.t==='C'&&atWar(attackers[0].o,target.o))applyTreaty(attackers[0].o,target.o,'ceasefire');for(const a of attackers){delete a.siegeId;delete a.siegeTarget;a.path=(a.siegeResumePath||[]).slice();delete a.siegeResumePath;if(a.o===localPlayer)say('Đã phá hủy '+(B[target.t]?.[0]||'công trình')+' của đối phương!')}continue}keep.push(siege)}sieges=keep;for(const b of bs){if(b.t==='F'||b.dead||b.hp>=structureMaxHp(b)||active.has(b.id))continue;b.hp=Math.min(structureMaxHp(b),b.hp+(b.t==='G'?.28:.42)*(b.l||1))}}
 function start(){own=new Int8Array(N).fill(-1);bs=[];armies=[];ships=[];battles=[];sieges=[];nextArmyId=1;nextBattleId=1;nextStructureId=1;nextSiegeId=1;wallDraft=null;tick=0;peaceUntil=1200+(R()*1200|0);sel=null;mode='play';tool='atk';paused=false;localPlayer=0;roadOwner=new Int8Array(N).fill(-1);bridgeOwner=new Int8Array(N).fill(-1);roadCells=[];bridgeCells=[];logMaps=[];logSources=[];logisticsView=false;eventLog=[];worldEvents=[];pendingOffers=[];humanPlayers={};net.players={};
-const land=[...ter.keys()].filter(i=>ter[i]==1&&i%W>8&&i%W<W-8&&i>W*8&&i<N-W*8);if(land.length<50){mode='edit';ui();return say('Bản đồ cần thêm đồng bằng.')}
+const land=[...ter.keys()].filter(i=>ter[i]==1&&!riverMask[i]&&i%W>8&&i%W<W-8&&i>W*8&&i<N-W*8);if(land.length<50){mode='edit';ui();return say('Bản đồ cần thêm đồng bằng.')}
 const spots=[land[R()*land.length|0]];while(spots.length<=cfg.ai){let best,bd=-1;for(let k=0;k<200;k++){let i=land[R()*land.length|0],d=Math.min(...spots.map(j=>dist(i%W,i/W|0,j%W,j/W|0)));if(d>bd)bd=d,best=i}spots.push(best)}
 nat=NN.slice(0,cfg.ai+1).map(()=>({gold:cfg.gold,wood:100,stone:80,food:1800,foodCap:2400,pop:600,debuff:0,cells:0,cap:1000,taxRate:.10,unrest:0,tech:0,tributeTo:-1,trust:50,logistics:0,demand:0,foodProd:0,foodUse:0,netGold:0,history:[],militaryNeed:0}));
 diplomacy=nat.map((n,i)=>nat.map((m,j)=>({trust:i===j?100:32,war:false,alliance:false,napUntil:0,borders:false,tradeUntil:0,tribute:false,stance:'Trung lập',lastAction:0})));
-spots.forEach((s,o)=>{for(let y=-7;y<=7;y++)for(let x=-7;x<=7;x++){let X=s%W+x,Y=(s/W|0)+y,i=Y*W+X;if(inb(X,Y)&&pass(i)&&x*x+y*y<50)own[i]=o}add(o,'C',s).g=100});
+spots.forEach((s,o)=>{for(let y=-7;y<=7;y++)for(let x=-7;x<=7;x++){let X=s%W+x,Y=(s/W|0)+y,i=Y*W+X;if(inb(X,Y)&&pass(i)&&!riverMask[i]&&!riverBlocksLine(s,i)&&x*x+y*y<50)own[i]=o}add(o,'C',s).g=100});
 z=4;ox=cv.width/2-(spots[0]%W)*z;oy=cv.height/2-(spots[0]/W|0)*z;paintOv();ui();say('Chọn công cụ rồi nhấn lên bản đồ. Giữ và kéo để di chuyển bản đồ, lăn chuột hoặc chụm hai ngón để phóng to.')}
 const near=(o,x,y)=>Math.min(999,...bs.filter(b=>b.o==o).map(b=>dist(x,y,b.x,b.y)));
 const camps=o=>bs.filter(b=>b.o==o&&(b.t=='K'||b.t=='C')),army=o=>camps(o).reduce((s,b)=>s+b.g,0)+armies.concat(ships).reduce((s,a)=>s+(a.o==o?a.n:0),0);
@@ -303,7 +378,7 @@ const fail=(o,m)=>(o||say(m),false),pass=(i,o=-1)=>{if(i<0||i>=N)return false;if
 function armyMayCrossTerritory(o,owner){if(owner<0||owner===o)return true;const r=rel(o,owner);return !!(r?.war||r?.alliance)}
 function route(s,t,o=-1){const d=new Int32Array(N).fill(1e9),p=new Int32Array(N),q=[[s]];d[s]=0;
 for(let k=0;k<q.length;k++)for(const c of q[k]||[]){if(d[c]!=k)continue;if(c==t){const r=[];for(let j=t;j!=s;j=p[j])r.push(j);return r.reverse()}
-for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const x=c%W+a,y=(c/W|0)+b,j=y*W+x;if(!inb(x,y)||!pass(j,o)||!armyMayCrossTerritory(o,own[j])||a&&b&&(!pass(c+a,o)||!pass(c+b*W,o)))continue;const baseCost=ter[j]===0?2:[0,2,3,3,7,0,3][ter[j]],road=roadOwner&&roadOwner[j]===o;const v=k+Math.max(1,baseCost-(road?1:0))+(a&&b?1:0);if(v<d[j]){d[j]=v;p[j]=c;(q[v]||=[]).push(j)}}}}
+for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const x=c%W+a,y=(c/W|0)+b,j=y*W+x;if(!inb(x,y)||!pass(j,o)||!armyMayCrossTerritory(o,own[j])||a&&b&&(!pass(c+a,o)||!pass(c+b*W,o)))continue;const baseCost=ter[j]===0?2:[0,2,3,3,7,0,3][ter[j]],road=roadOwner&&roadOwner[j]===o;const v=k+Math.max(1,baseCost-(road?1:0))+(a&&b?1:0)+(riverMask[j]?2:0);if(v<d[j]){d[j]=v;p[j]=c;(q[v]||=[]).push(j)}}}}
 function voyage(a,from,i){const land=new Uint8Array(N),st=[i];land[i]=1;for(const c of st)for(const d of[-1,1,-W,W]){const j=c+d;if(j>=0&&j<N&&!land[j]&&pass(j,a.o)){land[j]=1;st.push(j)}}
 const ports=bs.filter(b=>b.o==a.o&&b.t=='P').sort((p,q)=>dist(p.x,p.y,a.x,a.y)-dist(q.x,q.y,a.x,a.y));
 for(const port of ports){const walk=route(from,port.i,a.o);if(!walk)continue;const prev=new Int32Array(N).fill(-1),q=[];
@@ -323,7 +398,7 @@ if(n<10)return fail(o,'Doanh trại chưa đủ quân (cần ít nhất 10 quân
 // Quân đoàn mới bắt đầu ở cấp tướng 1, giới hạn 100 quân. Không thu vàng khi lập quân đoàn.
 n=Math.min(100,n);const plan=o?aiRecruitPlan(o):recruitPlan,comp=makeComposition(n,plan);
 if(n<(o!==0?24:10))return false;const a={id:nextArmyId++,o,n,x:c.x,y:c.y,path:[],sup:1,units:comp,morale:82,rations:Math.max(80,n*.65+(comp.convoy||0)*5),general:n>=30?createGeneral(o):null,xp:0,losses:0,foodNeed:0};if(!order(a,i,join))return false;c.g-=n;armies.push(a);return a}
-function take(a,i){if(!pass(i,a.o)||own[i]==a.o)return;const x=i%W,y=i/W|0;if(ter[i]===0)return;const defender=own[i];if(defender>=0&&defender!==a.o){const relation=rel(a.o,defender);if(!relation?.war||relation?.alliance)return;}if(bs.some(b=>b.o!==a.o&&b.t!=='F'&&b.hp>0&&(b.i===i||(b.t==='G'&&b.cells?.includes(i)))))return;if(defender>=0&&defender!==a.o&&!diplomacy[a.o]?.[defender]?.war)return;if(bs.some(b=>b.o!=a.o&&((b.t==='D'&&dist(x,y,b.x,b.y)<4)||(b.t==='G'&&b.hp>0&&dist(x,y,b.x,b.y)<3))))return;
+function take(a,i){if(!pass(i,a.o)||own[i]==a.o||riverMask[i])return;const x=i%W,y=i/W|0;if(ter[i]===0)return;const defender=own[i];if(defender>=0&&defender!==a.o){const relation=rel(a.o,defender);if(!relation?.war||relation?.alliance)return;}if(bs.some(b=>b.o!==a.o&&b.t!=='F'&&b.hp>0&&(b.i===i||(b.t==='G'&&b.cells?.includes(i)))))return;if(defender>=0&&defender!==a.o&&!diplomacy[a.o]?.[defender]?.war)return;if(bs.some(b=>b.o!=a.o&&((b.t==='D'&&dist(x,y,b.x,b.y)<4)||(b.t==='G'&&b.hp>0&&dist(x,y,b.x,b.y)<3))))return;
 const c=[0,.3,.5,.45,2,0,.5][ter[i]]*(own[i]>=0?2.5:.4)/((own[i]<0?Math.max(.35,a.sup):a.sup)*(nat[a.o].debuff?.5:1));if(a.n<c)return;a.n-=c;if(own[i]<0)nat[a.o].spent=(nat[a.o].spent||0)+c;own[i]=a.o;(a.took||=new Set()).add(i);
 for(const b of bs)if(b.i==i&&b.o!=a.o){a.n-=Math.min(a.n,b.g*.8);b.g=0;if(b.t==='C'){nat[b.o].debuff=900;b.dead=1;logEvent(NN[a.o]+' đã chiếm thủ đô của '+NN[b.o]+'.');say(NN[b.o]+' đã mất thủ đô!');if(atWar(a.o,b.o))applyTreaty(a.o,b.o,'ceasefire')}else b.o=a.o}}
 function march(a){if(a.battleId&&battles.some(b=>b.id===a.battleId))return;if(a.siegeId&&sieges.some(b=>b.id===a.siegeId))return;if(!a.path.length)a.took=null;if(a.voy&&!a.path.length){if(!ships.some(v=>v.o===a.o&&v.port===a.voy.port))boardShip(a);return}const d=a.supplyDist??near(a.o,a.x,a.y);a.sup=a.supplyLevel??(1/(1+Math.max(0,d-30)/30));
@@ -332,7 +407,7 @@ if(a.join&&a.join.n>0&&tick%20==0&&dist(a.tx,a.ty,a.join.x,a.join.y)>3)order(a,(
 if(!a.path.length&&!a.battleId){const t=bs.find(b=>b.o!==a.o&&b.t!=='F'&&b.hp>0&&atWar(a.o,b.o)&&structureDistance(b,a.x,a.y)<=siegeApproachRange(b));if(t)beginSiege(a,t)}
 if(a.path.length){const i=a.path[0],x=i%W,y=i/W|0;
 const siegeTarget=bs.filter(b=>b.o!==a.o&&b.t!=='F'&&b.hp>0&&atWar(a.o,b.o)&&structureDistance(b,x,y)<=siegeApproachRange(b)).sort((u,v)=>structureDistance(u,x,y)-structureDistance(v,x,y))[0];if(siegeTarget){beginSiege(a,siegeTarget)}else{const blocker=bs.find(b=>b.o!==a.o&&((b.t==='D'&&structureDistance(b,x,y)<4)||(b.t==='G'&&b.hp>0&&structureDistance(b,x,y)<3)));if(blocker){if(a.o===localPlayer&&tick%30===0)say(blocker.t==='G'?'Trường thành địch đang chặn đường, cần công thành trước.':'Pháo đài địch đang chặn đường, phải phá nó trước.')}
-else{const roadBoost=roadOwner&&roadOwner[i]===a.o?1.45:1;const unitSpeed=armySpeed(a)*(1+(a.general?.mobility||0)*.035);a.move+=2*roadBoost*unitSpeed/[1,1,1.5,1.4,3,1,1.3][ter[i]];if(a.move>=1){a.move-=1;a.path.shift();a.x=x;a.y=y;if(ter[i]==4&&(own[i]!=a.o||a.took?.has(i)))a.n-=2+a.n*.015;
+else{const roadBoost=roadOwner&&roadOwner[i]===a.o?1.45:1;const unitSpeed=armySpeed(a)*(1+(a.general?.mobility||0)*.035),riverSlow=riverMask[i]?2:1;a.move+=2*roadBoost*unitSpeed/([1,1,1.5,1.4,3,1,1.3][ter[i]]*riverSlow);if(a.move>=1){a.move-=1;a.path.shift();a.x=x;a.y=y;if(ter[i]==4&&(own[i]!=a.o||a.took?.has(i)))a.n-=2+a.n*.015;
 for(let v=-2;v<=2;v++)for(let u=-2;u<=2;u++)if(inb(x+u,y+v))take(a,(y+v)*W+x+u)}}}}
 
 for(const e of armies)if(e!==a&&e.n>0&&a.n>0&&!a.battleId&&!e.battleId){
@@ -351,6 +426,7 @@ for(const e of armies)if(e!==a&&e.n>0&&a.n>0&&!a.battleId&&!e.battleId){
 }
 if(a.n<3&&!a.battleId){a.n=0;if(a.o===localPlayer)say('Một quân đoàn đã tan rã.')}}
 function build(o,t,i,cells){const n=nat[o],x=i%W,y=i/W|0;
+if(riverMask[i])return fail(o,'Không thể xây công trình trực tiếp trên lòng sông.');
 if(t==='R'){if(!own||own[i]!==o||!pass(i,o))return fail(o,'Đường bộ phải nằm trên lãnh thổ có thể đi lại của bạn.');if(roadOwner[i]===o)return fail(o,'Ô này đã có đường.');if(![-1,1,-W,W].some(d=>{const j=i+d;return j>=0&&j<N&&(roadOwner[j]===o||bs.some(b=>b.o===o&&Math.abs(b.i-j)<2))}))return fail(o,'Đường phải nối với một tuyến đường hoặc công trình.');const cost=15+(ter[i]===4?20:0);if(n.gold<cost)return fail(o,'Thiếu vàng để xây đường.');n.gold-=cost;roadOwner[i]=o;roadCells.push(i);return true}
 if(t==='V'){if(ter[i]!==0||bridgeOwner[i]>=0)return fail(o,'Cầu chỉ được xây trên ô biển trống.');const coast=[-1,1,-W,W].some(d=>{const j=i+d;return j>=0&&j<N&&own[j]===o&&ter[j]>0&&ter[j]!==5});if(!coast&&![-1,1,-W,W].some(d=>{const j=i+d;return j>=0&&j<N&&bridgeOwner[j]===o}))return fail(o,'Cầu phải bắt đầu từ bờ biển thuộc quyền kiểm soát hoặc nối cầu hiện có.');let count=0;for(const d of[-1,1,-W,W]){let j=i+d;while(j>=0&&j<N&&bridgeOwner[j]===o&&count<20){count++;j+=d}}if(count>=7)return fail(o,'Một nhịp cầu không được dài quá 8 ô.');if(n.gold<55)return fail(o,'Cần 55 vàng để xây cầu.');n.gold-=55;bridgeOwner[i]=o;bridgeCells.push(i);return true}
 
@@ -421,9 +497,24 @@ function buildGreatWall(o,startI,endI){
 function upgrade(b,o=0){const n=nat[o],raw=b.t=='Q'||b.t=='L',c=200*b.l,w=raw?0:40*b.l,s=raw?0:30*b.l;if(b.l>=5)return fail(o,'Công trình đã đạt cấp tối đa.');
 if(n.gold<c||n.wood<w||n.stone<s)return fail(o,'Chưa đủ để nâng cấp: cần '+c+' vàng'+(raw?'.':', '+w+' gỗ, '+s+' đá.'));n.gold-=c;n.wood-=w;n.stone-=s;b.l++;if(!o)say(B[b.t][0]+' lên cấp '+b.l)}
 // Pháo đài mở đất trung lập dần dần, bán kính tăng theo quân số và cấp
-function spread(b){const o=b.o,r=Math.min(26,5+Math.sqrt(army(o))/2+b.l*2),R2=Math.ceil(r),got=[];
-for(let v=-R2;v<=R2;v++)for(let u=-R2;u<=R2;u++){const x=b.x+u,y=b.y+v,i=y*W+x;if(inb(x,y)&&u*u+v*v<=r*r&&own[i]<0&&pass(i)&&(own[i-1]==o||own[i+1]==o||own[i-W]==o||own[i+W]==o))got.push(i)}
-for(let k=3+b.l*2;k&&got.length;k--)own[got.splice(R()*got.length|0,1)[0]]=o}
+function spread(b){
+ const o=b.o,r=Math.min(26,5+Math.sqrt(army(o))/2+b.l*2),R2=Math.ceil(r),side=R2*2+1,seen=new Uint8Array(side*side),queue=new Int32Array(side*side),got=[],cx=b.x|0,cy=b.y|0,center=R2*side+R2,dx=[1,-1,0,0],dy=[0,0,1,-1],step=[1,-1,side,-side];let head=0,tail=0;
+ queue[tail++]=center;seen[center]=1;
+ while(head<tail){
+  const p=queue[head++],u=p%side-R2,v=(p/side|0)-R2,x=cx+u,y=cy+v;
+  if(!inb(x,y)||u*u+v*v>r*r)continue;
+  const i=y*W+x;if(riverMask[i]||!pass(i,o)||(own[i]>=0&&own[i]!==o))continue;
+  const adjacent=(x>0&&own[i-1]===o)||(x<W-1&&own[i+1]===o)||(y>0&&own[i-W]===o)||(y<H-1&&own[i+W]===o);
+  if(own[i]<0&&adjacent)got.push(i);
+  for(let d=0;d<4;d++){
+   const nu=u+dx[d],nv=v+dy[d],np=p+step[d],nx=cx+nu,ny=cy+nv;
+   if(Math.abs(nu)>R2||Math.abs(nv)>R2||nu*nu+nv*nv>r*r||!inb(nx,ny)||seen[np])continue;
+   const j=ny*W+nx;if(riverMask[j]||!pass(j,o)||(own[j]>=0&&own[j]!==o))continue;
+   seen[np]=1;queue[tail++]=np;
+  }
+ }
+ for(let k=3+b.l*2;k&&got.length;k--)own[got.splice(R()*got.length|0,1)[0]]=o;
+}
 function step(){tick++;nat.forEach(n=>n.cells=0);for(let i=0;i<N;i++)if(own[i]>=0)nat[own[i]].cells++;
 nat.forEach((n,o)=>{const m=bs.filter(b=>b.o==o),deb=n.debuff?.4:1;if(n.debuff)n.debuff--;let cap=800,grow=0,tax=n.cells/900;const max=Math.floor(n.pop*.35);let room=max-army(o);
 for(const b of m){if(b.t=='T')cap+=600*b.l,tax+=2*b.l;if(b.t=='C')cap+=500,tax+=2;if(b.t=='P')tax+=3*b.l,grow+=1.5*b.l;
@@ -920,8 +1011,8 @@ function encodeMapArray(a,offset=0){let runs=0;for(let i=0;i<a.length;){const v=
 function encodeMapDelta(a,previous,offset=0){if(!previous||previous.length!==a.length)return encodeMapArray(a,offset);let changed=0;for(let i=0;i<a.length;i++)if(a[i]!==previous[i])changed++;if(!changed)return{d:'',n:0};let runs=0;for(let i=0;i<a.length;){const v=a[i];let j=i+1;while(j<a.length&&a[j]===v)j++;runs++;i=j}const fullSize=Math.min(a.byteLength,runs*5);if(changed*5>=fullSize*.8)return encodeMapArray(a,offset);const bytes=new Uint8Array(changed*5);let p=0;for(let i=0;i<a.length;i++)if(a[i]!==previous[i]){bytes[p++]=i&255;bytes[p++]=(i>>>8)&255;bytes[p++]=(i>>>16)&255;bytes[p++]=(i>>>24)&255;bytes[p++]=(a[i]+offset)&255}return{d:bytesToBase64(bytes),n:changed}}
 function decodeMapArray(data,Type,offset=0,previous=null){if(!data)return previous||new Type(N);if(typeof data==='string'){const bytes=base64ToBytes(data);return new Type(bytes.buffer)}if(data.b){const bytes=base64ToBytes(data.b);return new Type(bytes.buffer)}if(data.r){const bytes=base64ToBytes(data.r),out=new Type(N);let p=0,i=0;while(p+4<bytes.length){const count=(bytes[p]|bytes[p+1]<<8|bytes[p+2]<<16|bytes[p+3]<<24)>>>0,value=bytes[p+4]-offset;p+=5;out.fill(value,i,Math.min(N,i+count));i+=count}return out}if(data.d!==undefined){if(!data.d||!data.n)return previous||new Type(N);const bytes=base64ToBytes(data.d),out=previous||new Type(N);let p=0;while(p+4<bytes.length){const i=(bytes[p]|bytes[p+1]<<8|bytes[p+2]<<16|bytes[p+3]<<24)>>>0;out[i]=bytes[p+4]-offset;p+=5}return out}return previous||new Type(N)}
 function mapDataChanges(data){return !!(data&&(data.r||data.b||data.d&&data.n))}
-function packState(full=false,conn=null){const first=full||!conn?true:!conn._bienaiStateSent;return{type:'state',tick,ter:first?encodeMapArray(ter):null,own:encodeMapDelta(own,first?null:conn._bienaiLastOwn,1),roadOwner:encodeMapDelta(roadOwner||new Int8Array(N).fill(-1),first?null:conn._bienaiLastRoad,1),bridgeOwner:encodeMapDelta(bridgeOwner||new Int8Array(N).fill(-1),first?null:conn._bienaiLastBridge,1),nat,bs,armies:armies.map(a=>({...a,join:null})),ships,battles,sieges,nextArmyId,nextBattleId,nextStructureId,nextSiegeId,diplomacy,pendingOffers,eventLog,worldEvents,victoryMode,victoryProgress,paused}}
-function unpackState(m){const ownChanged=mapDataChanges(m.own),roadsChanged=mapDataChanges(m.roadOwner),bridgesChanged=mapDataChanges(m.bridgeOwner);if(m.ter){ter=decodeMapArray(m.ter,Uint8Array);base.__remoteMap=false}own=decodeMapArray(m.own,Int8Array,1,own);roadOwner=decodeMapArray(m.roadOwner,Int8Array,1,roadOwner);bridgeOwner=decodeMapArray(m.bridgeOwner,Int8Array,1,bridgeOwner);nat=m.nat;bs=m.bs;armies=m.armies;ships=m.ships;battles=m.battles||[];sieges=m.sieges||[];nextArmyId=m.nextArmyId||1;nextBattleId=m.nextBattleId||1;nextStructureId=m.nextStructureId||1;nextSiegeId=m.nextSiegeId||1;diplomacy=m.diplomacy;pendingOffers=m.pendingOffers||[];eventLog=m.eventLog||[];worldEvents=m.worldEvents||[];tick=m.tick;victoryMode=m.victoryMode||'conquest';victoryProgress=m.victoryProgress||0;paused=m.paused;if(roadsChanged){roadCells=[];for(let i=0;i<N;i++)if(roadOwner[i]>=0)roadCells.push(i)}if(bridgesChanged){bridgeCells=[];for(let i=0;i<N;i++)if(bridgeOwner[i]>=0)bridgeCells.push(i)}if(!base.__remoteMap&&m.ter){render();base.__remoteMap=true}if(ownChanged||m.ter)paintOv()}
+function packState(full=false,conn=null){const first=full||!conn?true:!conn._bienaiStateSent;return{type:'state',tick,ter:first?encodeMapArray(ter):null,rivers:first?riverPaths:null,own:encodeMapDelta(own,first?null:conn._bienaiLastOwn,1),roadOwner:encodeMapDelta(roadOwner||new Int8Array(N).fill(-1),first?null:conn._bienaiLastRoad,1),bridgeOwner:encodeMapDelta(bridgeOwner||new Int8Array(N).fill(-1),first?null:conn._bienaiLastBridge,1),nat,bs,armies:armies.map(a=>({...a,join:null})),ships,battles,sieges,nextArmyId,nextBattleId,nextStructureId,nextSiegeId,diplomacy,pendingOffers,eventLog,worldEvents,victoryMode,victoryProgress,paused}}
+function unpackState(m){const ownChanged=mapDataChanges(m.own),roadsChanged=mapDataChanges(m.roadOwner),bridgesChanged=mapDataChanges(m.bridgeOwner);if(m.ter){ter=decodeMapArray(m.ter,Uint8Array);base.__remoteMap=false}if(m.rivers)rebuildRiverMask(m.rivers);own=decodeMapArray(m.own,Int8Array,1,own);roadOwner=decodeMapArray(m.roadOwner,Int8Array,1,roadOwner);bridgeOwner=decodeMapArray(m.bridgeOwner,Int8Array,1,bridgeOwner);nat=m.nat;bs=m.bs;armies=m.armies;ships=m.ships;battles=m.battles||[];sieges=m.sieges||[];nextArmyId=m.nextArmyId||1;nextBattleId=m.nextBattleId||1;nextStructureId=m.nextStructureId||1;nextSiegeId=m.nextSiegeId||1;diplomacy=m.diplomacy;pendingOffers=m.pendingOffers||[];eventLog=m.eventLog||[];worldEvents=m.worldEvents||[];tick=m.tick;victoryMode=m.victoryMode||'conquest';victoryProgress=m.victoryProgress||0;paused=m.paused;if(roadsChanged){roadCells=[];for(let i=0;i<N;i++)if(roadOwner[i]>=0)roadCells.push(i)}if(bridgesChanged){bridgeCells=[];for(let i=0;i<N;i++)if(bridgeOwner[i]>=0)bridgeCells.push(i)}if(!base.__remoteMap&&m.ter){render();base.__remoteMap=true}if(ownChanged||m.ter)paintOv()}
 function broadcastState(force=false){if(net.role!=='host'||!net.connections.length||(!force&&Date.now()-net.lastSent<250))return;net.lastSent=Date.now();for(const c of net.connections)if(c.open){if(c.dataChannel&&c.dataChannel.bufferedAmount>524288)continue;try{const full=!c._bienaiStateSent,data=packState(full,c);c.send(data);c._bienaiStateSent=true;if(mapDataChanges(data.own))c._bienaiLastOwn=own.slice();if(mapDataChanges(data.roadOwner))c._bienaiLastRoad=(roadOwner||new Int8Array(N).fill(-1)).slice();if(mapDataChanges(data.bridgeOwner))c._bienaiLastBridge=(bridgeOwner||new Int8Array(N).fill(-1)).slice()}catch(e){}}}
 function handleNetworkMessage(m,conn,slot){if(!m)return;if(m.type==='hello'&&net.role==='host'){conn.send({type:'assign',player:slot||net.connections.indexOf(conn)+1,host:net.peer.id});return}if(m.type==='assign'){localPlayer=m.player;return}if(m.type==='error'){say(m.message||'Không thể tham gia phòng.');return}if(m.type==='state'&&net.role==='client'){unpackState(m);if(mode!=='play'){mode='play';tool='atk';$('setup').hidden=true;ui()}return}if(net.role==='host'&&m.type==='action'){const o=slot||m.player;if(o<0||o>=nat.length)return;runRemoteAction(o,m.action,m.args||{});broadcastState(true)}if(net.role==='host'&&m.type==='offerReply'){receiveOfferResponse(m.from,m.to,!!m.accepted)}}
 function runRemoteAction(o,action,args){const i=args.i;if(action==='order'){const a=armies.find(a=>a.o===o&&a.id===args.id)||armies.find(a=>a.o===o&&Math.round(a.x)===args.x&&Math.round(a.y)===args.y);if(a)order(a,i)}else if(action==='auto'){const b=camps(o).find(b=>b.i===args.camp);if(b)setAuto(b,args.auto)}else if(action==='raise'){const b=camps(o).find(b=>b.i===args.camp);if(b)raise(o,i,b)}else if(action==='build')build(o,args.tool,i,args.cells);else if(action==='buildWall')buildGreatWall(o,args.start,args.end);else if(action==='demolishBarracks')demolishBarracks(o,i);else if(action==='upgrade'){const b=bs.find(b=>b.i===i&&b.o===o);if(b)upgrade(b,o)}else if(action==='diplomacy')proposeDiplomacy(o,args.to,args.type,args.payload);else if(action==='tax')nat[o].taxRate=args.rate;else if(action==='formation'){const a=armies.find(a=>a.o===o&&a.id===args.id)||armies.find(a=>a.o===o&&Math.round(a.x)===args.x&&Math.round(a.y)===args.y);if(a){a.units=args.units;a.units.inf+=a.n-unitTotal(a.units)}}else if(action==='plan')recruitPlan=args.plan;else if(action==='research'){const n=nat[o];if(n.gold>=500&&n.stone>=200){n.gold-=500;n.stone-=200;n.tech++;recalcLogistics(o)}}}
@@ -937,9 +1028,9 @@ function paintFarms(){const list=bs.filter(b=>b.t=='F').map(b=>[b,new Set(b.cell
 const box=(c,x,y,w,h)=>{fg.fillStyle=c;fg.fillRect(x,y,w,h)};
 for(const[,set]of list)for(const i of set){const x=i%W,y=i/W|0;if(y%2==0&&(x+(y>>1))%2==0){fg.fillStyle='#ffd84a';fg.fillRect(x*4,y*4+1,5,1.5)}}}
 const hit=r=>Math.max(2,r/z),icon=(x,y,f)=>{const u=Math.max(5,Math.min(11,z*2.5))/(3.2*z);g.save();g.translate(x,y);g.scale(u,u);f();g.restore()};
-function draw(){g.fillStyle='#132b3a';g.fillRect(0,0,cv.width,cv.height);g.save();g.translate(ox,oy);g.scale(z,z);g.drawImage(base,0,0,W,H);
+function draw(){g.fillStyle='#132b3a';g.fillRect(0,0,cv.width,cv.height);g.save();g.translate(ox,oy);g.scale(z,z);g.drawImage(base,0,0,W,H);if(mode!=='play')drawRivers(g);
 g.textAlign='center';g.textBaseline='middle';
-if(mode=='play'){g.drawImage(fc,0,0,W,H);g.imageSmoothingEnabled=false;g.drawImage(ov,0,0,W,H);g.imageSmoothingEnabled=true;if(logisticsView&&window.__logImage)g.drawImage(window.__logImage,0,0,W,H);
+if(mode=='play'){g.drawImage(fc,0,0,W,H);g.imageSmoothingEnabled=false;g.drawImage(ov,0,0,W,H);g.imageSmoothingEnabled=true;if(logisticsView&&window.__logImage)g.drawImage(window.__logImage,0,0,W,H);drawRivers(g);
 for(const i of roadCells){const x=i%W,y=i/W|0;g.fillStyle=roadOwner[i]===localPlayer?'#e9d49a':'#817b6b';g.fillRect(x-.45,y-.45,.9,.9)}for(const i of bridgeCells){const x=i%W,y=i/W|0;g.fillStyle='#b88a59';g.fillRect(x-.65,y-.65,1.3,1.3)}
 for(const b of bs)if(b.t==='G'&&b.cells?.length>1){g.save();g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(b.cells[0]%W,b.cells[0]/W|0);for(let k=1;k<b.cells.length;k++)g.lineTo(b.cells[k]%W,b.cells[k]/W|0);g.strokeStyle='#101820';g.lineWidth=10/z;g.stroke();g.strokeStyle=NC[b.o];g.lineWidth=7/z;g.stroke();g.strokeStyle='#fff4c3';g.lineWidth=1.6/z;g.stroke();g.restore()}if(wallDraft){g.save();g.strokeStyle='#fff1b0';g.lineWidth=1.5/z;g.setLineDash([2/z,2/z]);g.beginPath();g.arc(wallDraft.x,wallDraft.y,3.5,0,Math.PI*2);g.stroke();g.setLineDash([]);g.restore()}
 for(const b of bs){
@@ -972,10 +1063,39 @@ $('flag').textContent=[n.debuff>0?'Mất thủ đô: đang suy yếu':'',paused?
 for(const b of $('tools').querySelectorAll('[data-cost]'))b.classList.toggle('poor',n.gold<(b.dataset.tool=='C'&&!has(localPlayer,'C')?900:+b.dataset.cost));updateInspect()}
 const store=v=>{try{if(v){localStorage.setItem('bienai',JSON.stringify(v));return true}else return JSON.parse(localStorage.getItem('bienai'))||{}}catch(e){if(v)say('Trình duyệt không cho lưu.');return{}}};
 let pct=50,undo=[],redo=[],mapName='';
-const snap=()=>{undo.push(ter.slice());if(undo.length>20)undo.shift();redo=[]};
-const swap=(from,to,msg)=>{if(!from.length)return say(msg);to.push(ter.slice());ter=from.pop();render()};
-function fill(s){const old=ter[s];if(old==paint)return;snap();const q=[s];ter[s]=paint;for(const i of q)for(const d of[-1,1,-W,W]){const j=i+d;if(j>=0&&j<N&&Math.abs(j%W-i%W)<2&&ter[j]==old){ter[j]=paint;q.push(j)}}render()}
-function loadMap(k){const d=store()[k];if(!d)return;snap();ter=d.length==N?Uint8Array.from(d,Number):Uint8Array.from({length:N},(_,i)=>+d[((i/W|0)>>1)*320+((i%W)>>1)]);render();say('Đã mở '+k)}
+const copyMap=()=>({ter:ter.slice(),rivers:riverPaths.map(p=>p.slice())});
+const snap=()=>{undo.push(copyMap());if(undo.length>20)undo.shift();redo=[]};
+const swap=(from,to,msg)=>{if(!from.length)return say(msg);to.push(copyMap());const v=from.pop();ter=v&&v.ter?Uint8Array.from(v.ter):Uint8Array.from(v);rebuildRiverMask(v&&v.rivers?v.rivers:[]);render()};
+function mapTerrain(raw){
+ if(typeof raw==='string'&&(raw.length===N||raw.length===320*200)&&/^[0-6]+$/.test(raw))return raw.length===N?Uint8Array.from(raw,Number):Uint8Array.from({length:N},(_,i)=>+raw[((i/W|0)>>1)*320+((i%W)>>1)]);
+ if((Array.isArray(raw)||ArrayBuffer.isView(raw))&&raw.length===N){for(let i=0;i<N;i++){const v=Number(raw[i]);if(!Number.isInteger(v)||v<0||v>6)return null}return Uint8Array.from(raw,Number)}
+ return null;
+}
+function packMap(){return{format:'bien-ai-map',version:1,width:W,height:H,name:mapName||'Bản đồ',terrain:ter.join(''),rivers:riverPaths.map(p=>p.slice())}}
+function applyMapData(data,fallbackName,verb='Đã mở'){
+ const raw=typeof data==='string'||Array.isArray(data)?data:(data?.terrain??data?.ter??data?.map),next=mapTerrain(raw);
+ if(!next)throw new Error('Địa hình không đúng định dạng 640 × 400.');
+ snap();ter=next;rebuildRiverMask(data&&typeof data==='object'&&!Array.isArray(data)&&Array.isArray(data.rivers)?data.rivers:[]);
+ mapName=data&&typeof data==='object'&&!Array.isArray(data)&&typeof data.name==='string'&&data.name.trim()?data.name:fallbackName||'';
+ render();ui();say(verb+' bản đồ '+(mapName||'không tên')+'.');
+}
+function loadMap(k){const d=store()[k];if(!d)return;try{applyMapData(d,k,'Đã mở')}catch(e){say('Không thể mở bản đồ này: '+e.message)}}
+function exportMap(){
+ const blob=new Blob([JSON.stringify(packMap(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ const filename=(mapName||'bien-ai-map').replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,'-');
+ a.href=url;a.download=filename+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);say('Đã xuất bản đồ JSON, gồm địa hình và sông.');
+}
+function importMapFile(file){
+ const reader=new FileReader();reader.onerror=()=>say('Không thể đọc tệp bản đồ.');
+ reader.onload=()=>{try{applyMapData(JSON.parse(String(reader.result)),file.name.replace(/\.json$/i,''),'Đã nhập')}catch(e){say('Tệp JSON không hợp lệ hoặc không phải bản đồ 640 × 400.') }};
+ reader.readAsText(file);
+}
+function chooseMapImport(){
+ const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.hidden=true;document.body.append(input);
+ input.onchange=()=>{const file=input.files&&input.files[0];input.remove();if(file)importMapFile(file)};input.click();
+}
+function fill(s){const old=ter[s];if(old==paint)return;snap();const q=[s];ter[s]=paint;for(const i of q)for(const d of[-1,1,-W,W]){const j=i+d;if(j>=0&&j<N&&Math.abs(j%W-i%W)<2&&ter[j]==old){ter[j]=paint;q.push(j)}}refreshRiverMask();render()}
+
 function openSetup(){mode='setup';tool='pan';sel=null;drag=null;$('msg').hidden=true;z=Math.max(cv.width/W,cv.height/H);ox=(cv.width-W*z)/2;oy=(cv.height-H*z)/2;ui()}
 function setupUI(el){el.innerHTML='<h1>Thiết lập ván đấu</h1>';
 const row=label=>{const r=document.createElement('div');r.className='row';r.innerHTML=label?`<span>${label}</span>`:'';const s=document.createElement('div');s.className='seg';r.append(s);el.append(r);return s};
@@ -988,7 +1108,7 @@ seg('Vàng khởi đầu','gold',[[500,'500'],[800,'800'],[2000,'2000']]);
 seg('Số lục địa','nb',[[0,'Ngẫu nhiên'],[1,'1'],[2,'2'],[4,'4'],[6,'6']],gen);
 seg('Lượng núi','mt',[[0,'Ít'],[1,'Vừa'],[2,'Nhiều']],gen);
 const names=Object.keys(store());if(names.length){const s=document.createElement('select');s.add(new Option('Dùng bản đồ đã lưu',''));names.forEach(k=>s.add(new Option(k)));s.onchange=()=>loadMap(s.value);row('Bản đồ của bạn').append(s)}
-const m=row('');btn(m,'Đổi bản đồ',gen);btn(m,'Chỉnh sửa bản đồ',()=>{mode='edit';tool='paint'});
+const m=row('');btn(m,'Đổi bản đồ',gen);btn(m,'Chỉnh sửa bản đồ',()=>{mode='edit';tool='paint'});btn(m,'Xuất JSON',exportMap);btn(m,'Nhập JSON',chooseMapImport);
 btn(row(''),'Chơi mạng',openNetwork);btn(row(''),'Bắt đầu trận',start).className='on'}
 function ui(){const t=$('tools'),x=$('extra'),ac=$('acts'),sx=t.scrollLeft;t.innerHTML=x.innerHTML=ac.innerHTML='';
 const su=$('setup');su.hidden=mode!='setup';$('zoom').style.display=mode=='setup'?'none':'';if(mode=='setup'){const y=su.scrollTop;setupUI(su);su.scrollTop=y;return hud()}
@@ -1002,17 +1122,17 @@ sl('Quân xuất trận',10,100,pct,'%',v=>pct=v);
 bt(ac,paused?'Tiếp tục':'Tạm dừng',()=>paused=!paused);bt(ac,'Ngoại giao',()=>openDiplomacy());bt(ac,'Quân đoàn',()=>openRecruitment());bt(ac,logisticsView?'Tắt hậu cần':'Hậu cần',()=>{logisticsView=!logisticsView;if(logisticsView&&!logMaps[localPlayer])recalcLogistics(localPlayer);paintLogistics()});bt(ac,'Kinh tế',()=>openEconomy());bt(ac,'Sự kiện',()=>openChronicle());bt(ac,'Mạng',()=>openNetwork());bt(ac,'Ván mới',()=>{if(net.role==='host')endNetwork();gen();openSetup()});bt(ac,'Xưởng bản đồ',()=>{mode='edit';tool='paint'})}
 else{TN.forEach((s,i)=>tb('#'+COL[i].map(v=>v.toString(16).padStart(2,'0')).join(''),s,()=>{paint=i;if(tool!='fill')tool='paint'},tool!='pan'&&paint==i));
 tb('blank','Đổ màu',()=>tool='fill',tool=='fill');tb('pan','Kéo',()=>tool='pan',tool=='pan');tb('undo','Hoàn tác',()=>swap(undo,redo,'Không còn gì để hoàn tác.'));tb('up','Làm lại',()=>swap(redo,undo,'Không còn gì để làm lại.'));tb('dice','Ngẫu nhiên',()=>{snap();gen()});tb('blank','Trống',()=>{snap();ter.fill(1);render()});
-sl('Cỡ cọ',1,40,brush,'',v=>brush=v);
+sl('Cỡ cọ',1,40,brush,'',v=>brush=v);bt(x,'Xuất JSON',exportMap);bt(x,'Nhập JSON',chooseMapImport);
 const name=document.createElement('input');name.type='text';name.placeholder='Tên bản đồ';name.setAttribute('aria-label','Tên bản đồ');name.size=14;name.value=mapName;name.oninput=()=>mapName=name.value;x.append(name);
-bt(x,'Lưu',()=>{if(!name.value.trim())return say('Hãy nhập tên bản đồ.');const m=store();m[name.value.trim()]=ter.join('');if(store(m))say('Đã lưu bản đồ.')});
+bt(x,'Lưu',()=>{if(!name.value.trim())return say('Hãy nhập tên bản đồ.');mapName=name.value.trim();const m=store();m[mapName]=packMap();if(store(m))say('Đã lưu bản đồ và sông.')});
 const s=document.createElement('select');s.setAttribute('aria-label','Bản đồ đã lưu');s.add(new Option('Mở bản đồ đã lưu',''));Object.keys(store()).forEach(k=>s.add(new Option(k)));s.onchange=()=>loadMap(s.value);x.append(s);
 bt(x,'Xóa bản đã chọn',()=>{const m=store();if(!s.value)return say('Hãy mở bản đồ cần xóa trước.');delete m[s.value];store(m)});
 bt(ac,'Chơi bản đồ này',openSetup).className='main'}
 t.scrollLeft=sx;hud()}
 const pos=e=>{const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;return{px,py,x:Math.floor((px-ox)/z),y:Math.floor((py-oy)/z)}};
-function dab(x,y){for(let b=-brush;b<=brush;b++)for(let a=-brush;a<=brush;a++)if(a*a+b*b<=brush*brush&&inb(x+a,y+b))ter[(y+b)*W+x+a]=paint;render([x-brush,y-brush,x+brush+1,y+brush+1])}
+function dab(x,y){for(let b=-brush;b<=brush;b++)for(let a=-brush;a<=brush;a++)if(a*a+b*b<=brush*brush&&inb(x+a,y+b))ter[(y+b)*W+x+a]=paint;refreshRiverMask();render([x-brush,y-brush,x+brush+1,y+brush+1])}
 // ===== Chiếm đất, hình phạt tổn thất, AI bành trướng =====
-function captureLand(o,t){for(let v=-8;v<=8;v++)for(let u=-8;u<=8;u++){const x=t.x+u,y=t.y+v,i=y*W+x;if(inb(x,y)&&u*u+v*v<=64&&pass(i)&&(own[i]===t.o||own[i]<0))own[i]=o}if(t.t==='C'){nat[t.o].debuff=900;say(NN[t.o]+' đã mất thủ đô!')}}
+function captureLand(o,t){const source=(t.y|0)*W+(t.x|0);for(let v=-8;v<=8;v++)for(let u=-8;u<=8;u++){const x=t.x+u,y=t.y+v,i=y*W+x;if(inb(x,y)&&u*u+v*v<=64&&!riverMask[i]&&!riverBlocksLine(source,i)&&pass(i)&&(own[i]===t.o||own[i]<0))own[i]=o}if(t.t==='C'){nat[t.o].debuff=900;say(NN[t.o]+' đã mất thủ đô!')}}
 function lossPenalty(){if(tick%5)return;const cells=nat.map(()=>0);for(let i=0;i<N;i++)if(own[i]>=0)cells[own[i]]++;nat.forEach((n,o)=>{const troops=army(o),lc=Math.max(0,(n.prevCells??cells[o])-cells[o]),lt=Math.max(0,(n.prevTroops??troops)-troops-(n.spent||0));n.spent=0;if(lc||lt>=1){const r=lc/Math.max(1,n.prevCells||1);n.pop=Math.max(50,n.pop-n.pop*Math.min(.5,r*1.5)-lc*.3-lt*1.2);n.gold=Math.max(0,n.gold-n.gold*Math.min(.5,r*1.5)-lc*.6-lt*2);if(o===localPlayer&&(lc>20||lt>15))say('Tổn thất lãnh thổ/quân đội: vàng và dân số giảm mạnh!')}n.prevCells=cells[o];n.prevTroops=troops})}
 function aiAggro(){for(let o=1;o<nat.length;o++){if(humanPlayers[o]||(tick+o*3)%40||!nat[o].cells)continue;const n=nat[o],count=t=>bs.filter(b=>b.o===o&&b.t===t).length;
 if(!count('P')){const i=aiBuildSite(o,'P');if(i>=0){build(o,'P',i)}}
@@ -1023,7 +1143,7 @@ aiSmart(o)}}
 function findNeutral(o,x,y,claimed){
 const s=(y|0)*W+(x|0),seen=new Uint8Array(N),q=[s];seen[s]=1;
 const frontier=c=>{
- if(own[c]!==-1||ter[c]===0||ter[c]===5||!pass(c,o))return false;
+ if(own[c]!==-1||riverMask[c]||ter[c]===0||ter[c]===5||!pass(c,o))return false;
  const x=c%W;
  for(const d of[-1,1,-W,W]){const j=c+d;if(j>=0&&j<N&&Math.abs(j%W-x)<=1&&own[j]===o)return true}
  return false;
