@@ -397,7 +397,7 @@ else if(q==4){v=(fine-.5)*40;if(Z[k]<1.1)mix(c,[82,98,54],.35);if(Z[k]>2.1)mix(c
 else if(q==6){mix(c,[96,118,62],Math.max(0,(big-.4)*2));v=(fine-.5)*18}
 else v=(fine-.5)*14;
 if(l<.72&&q<4)mix(c,[214,194,142],Math.min(1,(.72-l)*6));
-const o=k-2*w-2;if(o>=0&&Q[o])s=Math.max(.48,Math.min(1.42,1+(Z[k]-Z[o])*.85))}
+if(k>=2*w+2&&k%w>=2){const o=k-2*w-2;if(Q[o])s=Math.max(.48,Math.min(1.42,1+(Z[k]-Z[o])*.85))}}
 const n=k*4;d[n]=c[0]*s+v;d[n+1]=c[1]*s+v;d[n+2]=c[2]*s+v+(s<1?(1-s)*22:0);d[n+3]=255}
 base.getContext('2d').putImageData(im,x0,y0)}
 const has=(o,t)=>bs.some(b=>b.o==o&&b.t==t);
@@ -1196,7 +1196,7 @@ tb('up','Nâng cấp',()=>tool='up',tool=='up');tb('del','Hủy doanh trại',()
 sl('Quân xuất trận',10,100,pct,'%',v=>pct=v);
 bt(ac,paused?'Tiếp tục':'Tạm dừng',()=>paused=!paused);bt(ac,'Ngoại giao',()=>openDiplomacy());bt(ac,'Quân đoàn',()=>openRecruitment());bt(ac,logisticsView?'Tắt hậu cần':'Hậu cần',()=>{logisticsView=!logisticsView;if(logisticsView&&!logMaps[localPlayer])recalcLogistics(localPlayer);paintLogistics()});bt(ac,'Kinh tế',()=>openEconomy());bt(ac,'Sự kiện',()=>openChronicle());bt(ac,'Mạng',()=>openNetwork());bt(ac,'Ván mới',()=>{if(net.role==='host')endNetwork();gen();openSetup()});bt(ac,'Xưởng bản đồ',()=>{mode='edit';tool='paint'})}
 else{TN.forEach((s,i)=>tb('#'+COL[i].map(v=>v.toString(16).padStart(2,'0')).join(''),s,()=>{paint=i;if(tool!='fill')tool='paint'},tool!='pan'&&paint==i));
-tb('blank','Đổ màu',()=>tool='fill',tool=='fill');tb('blank','Vẽ sông',()=>{tool='river';say('Kéo từ núi tuyết/núi đến biển để tạo dòng sông đúng chiều.')},tool==='river');tb('pan','Kéo',()=>tool='pan',tool=='pan');tb('undo','Hoàn tác',()=>swap(undo,redo,'Không còn gì để hoàn tác.'));tb('up','Làm lại',()=>swap(redo,undo,'Không còn gì để làm lại.'));tb('dice','Ngẫu nhiên',()=>{snap();gen()});tb('blank','Trống',()=>{snap();ter.fill(1);riverPaths=[];riverDraft=null;refreshRiverMask();render()});
+tb('blank','Đổ màu',()=>tool='fill',tool=='fill');tb('blank','Vẽ sông',()=>{tool='river';say('Kéo từ núi tuyết/núi đến biển để tạo dòng sông đúng chiều.')},tool==='river');tb('pan','Kéo',()=>tool='pan',tool=='pan');tb('undo','Hoàn tác',()=>swap(undo,redo,'Không còn gì để hoàn tác.'));tb('up','Làm lại',()=>swap(redo,undo,'Không còn gì để làm lại.'));tb('dice','Ngẫu nhiên',()=>{snap();gen()});tb('blank','Trống',()=>{snap();ter.fill(1);riverPaths=[];riverDraft=null;refreshRiverMask();render()});tb('blank','Toàn biển',()=>{snap();ter.fill(0);riverPaths=[];riverDraft=null;refreshRiverMask();render()});
 sl('Cỡ cọ',1,40,brush,'',v=>brush=v);bt(x,'Xuất JSON',exportMap);bt(x,'Nhập JSON',chooseMapImport);
 const name=document.createElement('input');name.type='text';name.placeholder='Tên bản đồ';name.setAttribute('aria-label','Tên bản đồ');name.size=14;name.value=mapName;name.oninput=()=>mapName=name.value;x.append(name);
 bt(x,'Lưu',()=>{if(!name.value.trim())return say('Hãy nhập tên bản đồ.');mapName=name.value.trim();const m=store();m[mapName]=packMap();if(store(m))say('Đã lưu bản đồ và sông.')});
