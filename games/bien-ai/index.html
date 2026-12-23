@@ -269,7 +269,6 @@ function riverPathProblem(path){
   const i=path[k];if(!Number.isInteger(i)||i<0||i>=N)return 'Dòng sông ra ngoài bản đồ.';
   if(seen.has(i))return 'Dòng sông không được tự quay ngược qua cùng một ô.';
   seen.add(i);
-  if(riverMask[i])return 'Dòng sông mới không được chồng lên dòng sông có sẵn.';
   if(k){
    const p=path[k-1];
    if(Math.abs(i%W-p%W)>1||Math.abs((i/W|0)-(p/W|0))>1)return 'Đường sông bị đứt đoạn.';
