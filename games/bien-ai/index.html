@@ -263,23 +263,16 @@ function riverCanFlow(from,to){
  return riverLowland(a)&&riverLowland(b);
 }
 function riverPathProblem(path){
- if(!Array.isArray(path)||path.length<8)return 'Hãy kéo một dòng sông dài hơn 8 ô.';
- const first=path[0],last=path[path.length-1];
- if(!Number.isInteger(first)||!Number.isInteger(last)||first<0||first>=N||last<0||last>=N)return 'Điểm đầu hoặc cuối nằm ngoài bản đồ.';
- if(ter[first]===0&&(ter[last]===4||ter[last]===5))path.reverse();
- if(ter[path[0]]!==4&&ter[path[0]]!==5)return 'Sông phải bắt đầu từ núi tuyết hoặc núi.';
- if(ter[path[path.length-1]]!==0)return 'Hãy kéo dòng sông đến tận biển.';
+ if(!Array.isArray(path)||path.length<2)return 'Hãy kéo dòng sông dài hơn 1 ô.';
  const seen=new Set();
  for(let k=0;k<path.length;k++){
   const i=path[k];if(!Number.isInteger(i)||i<0||i>=N)return 'Dòng sông ra ngoài bản đồ.';
-  if(seen.has(i))return 'Dòng sông không được tự cắt hoặc quay ngược.';
+  if(seen.has(i))return 'Dòng sông không được tự quay ngược qua cùng một ô.';
   seen.add(i);
   if(riverMask[i])return 'Dòng sông mới không được chồng lên dòng sông có sẵn.';
   if(k){
    const p=path[k-1];
    if(Math.abs(i%W-p%W)>1||Math.abs((i/W|0)-(p/W|0))>1)return 'Đường sông bị đứt đoạn.';
-   if(!riverCanFlow(p,i))return 'Dòng chảy phải theo hướng núi tuyết → núi → đồng bằng/rừng/sa mạc → biển.';
-   if(ter[p]===0)return 'Không thể tiếp tục dòng sông sau khi đã ra biển.';
   }
  }
  return '';
@@ -361,9 +354,9 @@ function drawRivers(ctx,preview=null){
   ctx.beginPath();ctx.moveTo(path[0]%W+.5,(path[0]/W|0)+.5);
   for(let k=1;k<path.length;k++)ctx.lineTo(path[k]%W+.5,(path[k]/W|0)+.5);
   if(draft)ctx.setLineDash([4/z,3/z]);
-  ctx.strokeStyle='#12354a';ctx.lineWidth=3.8/z;ctx.stroke();
-  ctx.strokeStyle=draft?'#2f7186':'#20556c';ctx.lineWidth=2.7/z;ctx.stroke();
-  ctx.strokeStyle='#397486';ctx.lineWidth=.65/z;ctx.stroke();
+  ctx.strokeStyle='#536f62';ctx.lineWidth=3.8/z;ctx.stroke();
+  ctx.strokeStyle=draft?'#6e9b91':'#668b83';ctx.lineWidth=2.7/z;ctx.stroke();
+  ctx.strokeStyle='#81a49a';ctx.lineWidth=.65/z;ctx.stroke();
   if(draft)ctx.setLineDash([]);
  };
  for(const river of riverPaths)stroke(river);
