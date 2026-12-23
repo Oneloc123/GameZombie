@@ -127,7 +127,7 @@ const buildingTroopCap=b=>Math.min(300,100+Math.max(0,((b?.l||1)-1)*50)),structu
 function structureDistance(b,x,y){if(b?.t==='G'&&Array.isArray(b.cells)&&b.cells.length){let best=Infinity;for(const i of b.cells)best=Math.min(best,dist(x,y,i%W,i/W|0));return best}return dist(x,y,b?.x??0,b?.y??0)}
 function siegeApproachRange(b){return b?.t==='G'?3.1:b?.t==='D'?4.2:3.3}
 function beginSiege(a,target){if(!a||a.siegeId||!target||target.hp<=0||!atWar(a.o,target.o))return;ensureArmyId(a);let siege=sieges.find(v=>v.targetId===target.id);if(!siege){siege={id:nextSiegeId++,targetId:target.id,attackerIds:[],startedAt:tick};sieges.push(siege);logEvent(NN[a.o]+' bắt đầu công thành '+(B[target.t]?.[0]||'công trình')+' của '+NN[target.o]+'.')}if(!siege.attackerIds.includes(a.id))siege.attackerIds.push(a.id);a.siegeId=siege.id;a.siegeTarget=target.id;a.siegeResumePath=(a.path||[]).slice();a.path=[];a.voy=null;a.join=null;a.move=0;if(a.o===localPlayer)say('Bắt đầu công thành '+(B[target.t]?.[0]||'công trình')+'!')}
-function updateSieges(){const active=new Set(),keep=[];for(const siege of sieges){const target=bs.find(b=>b.id===siege.targetId&&!b.dead&&b.hp>0);if(!target){for(const a of armies)if(a.siegeId===siege.id){delete a.siegeId;delete a.siegeTarget;a.path=a.siegeResumePath||[];delete a.siegeResumePath}continue}const attackers=(siege.attackerIds||[]).map(id=>armies.find(a=>a.id===id)).filter(a=>a&&a.n>0&&a.siegeId===siege.id&&a.o!==target.o&&atWar(a.o,target.o));siege.attackerIds=attackers.map(a=>a.id);if(!attackers.length){for(const a of armies)if(a.siegeId===siege.id){delete a.siegeId;delete a.siegeTarget;delete a.siegeResumePath;a.path=[]}continue}active.add(target.id);const damage=attackers.reduce((sum,a)=>sum+3+Math.sqrt(Math.max(0,armyPower(a)))*1.15+(a.units?.siege||0)*.45+a.n*.015,0)*1.6;target.hp=Math.max(0,target.hp-damage);if(target.hp<=0){target.dead=1;captureLand(attackers[0].o,target);logEvent(NN[target.o]+' mất '+(B[target.t]?.[0]||'công trình')+' sau cuộc công thành.');for(const a of attackers){delete a.siegeId;delete a.siegeTarget;a.path=(a.siegeResumePath||[]).slice();delete a.siegeResumePath;if(a.o===localPlayer)say('Đã phá hủy '+(B[target.t]?.[0]||'công trình')+' của đối phương!')}continue}keep.push(siege)}sieges=keep;for(const b of bs){if(b.t==='F'||b.dead||b.hp>=structureMaxHp(b)||active.has(b.id))continue;b.hp=Math.min(structureMaxHp(b),b.hp+(b.t==='G'?.28:.42)*(b.l||1))}}
+function updateSieges(){const active=new Set(),keep=[];for(const siege of sieges){const target=bs.find(b=>b.id===siege.targetId&&!b.dead&&b.hp>0);if(!target){for(const a of armies)if(a.siegeId===siege.id){delete a.siegeId;delete a.siegeTarget;a.path=a.siegeResumePath||[];delete a.siegeResumePath}continue}const attackers=(siege.attackerIds||[]).map(id=>armies.find(a=>a.id===id)).filter(a=>a&&a.n>0&&a.siegeId===siege.id&&a.o!==target.o&&atWar(a.o,target.o));siege.attackerIds=attackers.map(a=>a.id);if(!attackers.length){for(const a of armies)if(a.siegeId===siege.id){delete a.siegeId;delete a.siegeTarget;delete a.siegeResumePath;a.path=[]}continue}active.add(target.id);const damage=attackers.reduce((sum,a)=>sum+3+Math.sqrt(Math.max(0,armyPower(a)))*1.15+(a.units?.siege||0)*.45+a.n*.015,0)*1.6;target.hp=Math.max(0,target.hp-damage);if(target.hp<=0){target.dead=1;captureLand(attackers[0].o,target);logEvent(NN[target.o]+' mất '+(B[target.t]?.[0]||'công trình')+' sau cuộc công thành.');if(target.t==='C'&&atWar(attackers[0].o,target.o))applyTreaty(attackers[0].o,target.o,'ceasefire');for(const a of attackers){delete a.siegeId;delete a.siegeTarget;a.path=(a.siegeResumePath||[]).slice();delete a.siegeResumePath;if(a.o===localPlayer)say('Đã phá hủy '+(B[target.t]?.[0]||'công trình')+' của đối phương!')}continue}keep.push(siege)}sieges=keep;for(const b of bs){if(b.t==='F'||b.dead||b.hp>=structureMaxHp(b)||active.has(b.id))continue;b.hp=Math.min(structureMaxHp(b),b.hp+(b.t==='G'?.28:.42)*(b.l||1))}}
 function start(){own=new Int8Array(N).fill(-1);bs=[];armies=[];ships=[];battles=[];sieges=[];nextArmyId=1;nextBattleId=1;nextStructureId=1;nextSiegeId=1;wallDraft=null;tick=0;peaceUntil=1200+(R()*1200|0);sel=null;mode='play';tool='atk';paused=false;localPlayer=0;roadOwner=new Int8Array(N).fill(-1);bridgeOwner=new Int8Array(N).fill(-1);roadCells=[];bridgeCells=[];logMaps=[];logSources=[];logisticsView=false;eventLog=[];worldEvents=[];pendingOffers=[];humanPlayers={};net.players={};
 const land=[...ter.keys()].filter(i=>ter[i]==1&&i%W>8&&i%W<W-8&&i>W*8&&i<N-W*8);if(land.length<50){mode='edit';ui();return say('Bản đồ cần thêm đồng bằng.')}
 const spots=[land[R()*land.length|0]];while(spots.length<=cfg.ai){let best,bd=-1;for(let k=0;k<200;k++){let i=land[R()*land.length|0],d=Math.min(...spots.map(j=>dist(i%W,i/W|0,j%W,j/W|0)));if(d>bd)bd=d,best=i}spots.push(best)}
@@ -162,7 +162,7 @@ n=Math.min(100,n);const plan=o?aiRecruitPlan(o):recruitPlan,comp=makeComposition
 if(n<(o!==0?24:10))return false;const a={id:nextArmyId++,o,n,x:c.x,y:c.y,path:[],sup:1,units:comp,morale:82,rations:Math.max(80,n*.65+(comp.convoy||0)*5),general:n>=30?createGeneral(o):null,xp:0,losses:0,foodNeed:0};if(!order(a,i,join))return false;c.g-=n;armies.push(a);return a}
 function take(a,i){if(!pass(i,a.o)||own[i]==a.o)return;const x=i%W,y=i/W|0;if(ter[i]===0)return;if(bs.some(b=>b.o!==a.o&&b.t!=='F'&&b.hp>0&&(b.i===i||(b.t==='G'&&b.cells?.includes(i)))))return;const defender=own[i];if(defender>=0&&defender!==a.o&&!diplomacy[a.o]?.[defender]?.war)return;if(bs.some(b=>b.o!=a.o&&((b.t==='D'&&dist(x,y,b.x,b.y)<4)||(b.t==='G'&&b.hp>0&&dist(x,y,b.x,b.y)<3))))return;
 const c=[0,.3,.5,.45,2,0,.5][ter[i]]*(own[i]>=0?2.5:.4)/((own[i]<0?Math.max(.35,a.sup):a.sup)*(nat[a.o].debuff?.5:1));if(a.n<c)return;a.n-=c;if(own[i]<0)nat[a.o].spent=(nat[a.o].spent||0)+c;own[i]=a.o;(a.took||=new Set()).add(i);
-for(const b of bs)if(b.i==i&&b.o!=a.o){a.n-=Math.min(a.n,b.g*.8);b.g=0;if(b.t=='C'){nat[b.o].debuff=900;b.dead=1;say(NN[b.o]+' đã mất thủ đô!')}else b.o=a.o}}
+for(const b of bs)if(b.i==i&&b.o!=a.o){a.n-=Math.min(a.n,b.g*.8);b.g=0;if(b.t==='C'){nat[b.o].debuff=900;b.dead=1;logEvent(NN[a.o]+' đã chiếm thủ đô của '+NN[b.o]+'.');say(NN[b.o]+' đã mất thủ đô!');if(atWar(a.o,b.o))applyTreaty(a.o,b.o,'ceasefire')}else b.o=a.o}}
 function march(a){if(a.battleId&&battles.some(b=>b.id===a.battleId))return;if(a.siegeId&&sieges.some(b=>b.id===a.siegeId))return;if(!a.path.length)a.took=null;if(a.voy&&!a.path.length){if(!ships.some(v=>v.o===a.o&&v.port===a.voy.port))boardShip(a);return}const d=a.supplyDist??near(a.o,a.x,a.y);a.sup=a.supplyLevel??(1/(1+Math.max(0,d-30)/30));
 if(a.sup<.32){a.n-=a.n*Math.min(.003,(.32-a.sup)*.01);a.morale=Math.max(0,(a.morale||60)-.025);if(!a.o&&!a.warned){say('Quân đoàn thiếu tiếp tế: tốc độ và tinh thần đang suy giảm.');a.warned=1}}else a.warned=0;
 if(a.join&&a.join.n>0&&tick%20==0&&dist(a.tx,a.ty,a.join.x,a.join.y)>3)order(a,(a.join.y|0)*W+(a.join.x|0),a.join);
@@ -331,11 +331,23 @@ function modal(title,body){const m=$('modal'),card=m.querySelector('.modal-card'
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')e.currentTarget.hidden=true});
 function nationPower(o){return armies.filter(a=>a.o===o).reduce((v,a)=>v+armyPower(a),0)+camps(o).reduce((v,b)=>v+b.g*.45,0)+bs.filter(b=>b.o===o&&b.t==='D').length*65+bs.filter(b=>b.o===o&&b.t==='G').length*45}
 function relationScore(a,b){const r=rel(a,b);if(!r)return 0;return r.trust+(r.alliance?35:0)+(r.tradeUntil>tick?10:0)-(r.war?55:0)-(r.tribute?8:0)}
+function aiMayDeclareWar(a,b){return a!==b&&(aiBorderContacts(a).contacts[b]||0)>0}
+function setWarPlan(a,b,goal){
+ const r=rel(a,b),q=rel(b,a);if(!r||!q)return null;
+ const warGoal=goal||(R()<.38?'capital':'limited');
+ const plan={warGoal,warLeader:a,warTarget:b,warStarted:tick,warStartCellsA:Math.max(1,nat[a]?.cells||0),warStartCellsB:Math.max(1,nat[b]?.cells||0),warCeaseTick:-9999};
+ Object.assign(r,plan);Object.assign(q,plan);
+ logEvent(NN[a]+' đặt mục tiêu chiến tranh: '+(warGoal==='capital'?'tiến công thủ đô '+NN[b]:'chiếm một phần lãnh thổ '+NN[b])+'.');
+ return plan;
+}
+function clearWarPlan(r,q){
+ for(const key of ['warGoal','warLeader','warTarget','warStarted','warStartCellsA','warStartCellsB','warCeaseTick']){delete r[key];delete q[key]}
+}
 function applyTreaty(a,b,type,payload={}){const r=rel(a,b),q=rel(b,a);if(!r||!q)return false;
-if(type==='war'){if(tick<peaceUntil){if(a===localPlayer)say('Đang trong thời gian hòa bình, còn '+Math.ceil((peaceUntil-tick)/10)+' giây.');return false}if(a!==localPlayer&&!humanPlayers[a]&&nat.filter((n,i)=>i!==a&&rel(b,i)?.war).length>=2)return false;if(r.napUntil>tick||r.alliance){r.trust=Math.max(0,r.trust-20);q.trust=Math.max(0,q.trust-20);logEvent(NN[a]+' phá vỡ hiệp ước trước khi tuyên chiến.')}r.war=q.war=true;r.alliance=q.alliance=false;r.napUntil=q.napUntil=0;r.allianceUntil=q.allianceUntil=0;r.borders=q.borders=false;r.tradeUntil=q.tradeUntil=0;r.trust=Math.max(0,r.trust-35);q.trust=Math.max(0,q.trust-35);logEvent(NN[a]+' tuyên chiến với '+NN[b]);
+if(type==='war'){if(a!==localPlayer&&!humanPlayers[a]&&!aiMayDeclareWar(a,b))return false;if(tick<peaceUntil){if(a===localPlayer)say('Đang trong thời gian hòa bình, còn '+Math.ceil((peaceUntil-tick)/10)+' giây.');return false}if(a!==localPlayer&&!humanPlayers[a]&&nat.filter((n,i)=>i!==a&&rel(b,i)?.war).length>=2)return false;if(r.napUntil>tick||r.alliance){r.trust=Math.max(0,r.trust-20);q.trust=Math.max(0,q.trust-20);logEvent(NN[a]+' phá vỡ hiệp ước trước khi tuyên chiến.')}r.war=q.war=true;r.alliance=q.alliance=false;r.napUntil=q.napUntil=0;r.allianceUntil=q.allianceUntil=0;r.borders=q.borders=false;r.tradeUntil=q.tradeUntil=0;r.trust=Math.max(0,r.trust-35);q.trust=Math.max(0,q.trust-35);logEvent(NN[a]+' tuyên chiến với '+NN[b]);setWarPlan(a,b,payload.goal);
   // Các đồng minh có thể bị kéo vào chiến tranh khi hiệp ước còn hiệu lực.
-  for(let k=0;k<nat.length;k++)if(k!==a&&k!==b&&rel(a,k)?.alliance&&rel(k,b)){if(!rel(k,b).napUntil||rel(k,b).napUntil<tick){rel(k,b).war=rel(b,k).war=true;logEvent(NN[k]+' tham chiến theo hiệp ước liên minh.')}}
-}else if(type==='ceasefire'){if(!r.war)return false;r.war=q.war=false;r.trust=Math.min(100,r.trust+12);q.trust=Math.min(100,q.trust+12);logEvent(NN[a]+' và '+NN[b]+' ký đình chiến.');
+  for(let k=0;k<nat.length;k++)if(k!==a&&k!==b&&rel(a,k)?.alliance&&rel(k,b)&&(aiBorderContacts(k).contacts[b]||0)>0){if(!rel(k,b).napUntil||rel(k,b).napUntil<tick){rel(k,b).war=rel(b,k).war=true;setWarPlan(k,b);logEvent(NN[k]+' tham chiến theo hiệp ước liên minh vì có biên giới tiếp giáp.')}}
+}else if(type==='ceasefire'){if(!r.war)return false;r.war=q.war=false;r.trust=Math.min(100,r.trust+12);q.trust=Math.min(100,q.trust+12);clearWarPlan(r,q);logEvent(NN[a]+' và '+NN[b]+' ký đình chiến.');
 }else if(type==='alliance'){if(r.war||r.trust<45||r.napUntil<tick&&q.napUntil<tick&&r.trust<25)return false;r.alliance=q.alliance=true;r.borders=q.borders=true;r.allianceUntil=q.allianceUntil=tick+TREATY_TICKS.alliance;r.napUntil=q.napUntil=tick+TREATY_TICKS.alliance;r.trust=Math.min(100,r.trust+15);q.trust=Math.min(100,q.trust+15);logEvent(NN[a]+' và '+NN[b]+' thành lập liên minh.');
 }else if(type==='nap'){if(r.war)return false;r.napUntil=q.napUntil=tick+TREATY_TICKS.nap;r.trust=Math.min(100,r.trust+8);q.trust=Math.min(100,q.trust+8);logEvent(NN[a]+' và '+NN[b]+' ký hiệp ước không xâm lược.');
 }else if(type==='borders'){if(r.war)return false;r.borders=q.borders=!!payload.enabled;logEvent(NN[a]+' đã '+(payload.enabled?'mở':'đóng')+' quyền thông hành với '+NN[b]+'.');
@@ -511,11 +523,20 @@ const minSupply=cfg.dif===2?.32:cfg.dif===1?.40:.48;
 return has(o,'C')||has(o,'K')||has(o,'T')&&(farm>=10||(months>minMonths*1.45&&n.food>650))&&months>minMonths&&(n.gold||0)>=minGold&&(n.supplyRatio??1)>minSupply
 }
 function aiChooseFrontier(o,from){
-const candidates=[];
-for(let i=0;i<N;i++)if(own[i]===o){const x=i%W;for(const d of [-1,1,-W,W]){const j=i+d;if(j<0||j>=N||Math.abs(j%W-x)>1||own[j]!==-1||!pass(j,o)||ter[j]===5)continue;
+const candidates=[],home=bs.find(b=>b.o===o&&b.t==='C');
+const rivalCapitals=bs.filter(b=>b.o!==o&&b.t==='C'&&nat[b.o]?.cells>0);
+rivalCapitals.sort((a,b)=>dist(home?.x??from.x,home?.y??from.y,a.x,a.y)-dist(home?.x??from.x,home?.y??from.y,b.x,b.y));
+const target=rivalCapitals[0];
+for(let i=0;i<N;i++)if(own[i]===o){const x=i%W;for(const d of [-1,1,-W,W]){
+ const j=i+d;if(j<0||j>=N||Math.abs(j%W-x)>1||own[j]!==-1||!pass(j,o)||ter[j]===5)continue;
  const terrain=ter[j],bonus=terrain===1?12:terrain===2?9:terrain===6?10:terrain===3?2:terrain===4?-8:0;
- const d0=dist(j%W,j/W|0,from.x,from.y);if(d0>18)continue;const enemyNear=bs.some(b=>b.o!==o&&dist(j%W,j/W|0,b.x,b.y)<12),score=bonus-d0*.14-(enemyNear?15:0)+R()*2;
- let k=0;while(k<candidates.length&&candidates[k].score>score)k++;if(k<8){candidates.splice(k,0,{i:j,score});if(candidates.length>8)candidates.pop()}}}
+ const d0=dist(j%W,j/W|0,from.x,from.y);if(d0>18)continue;
+ const enemyNear=bs.some(b=>b.o!==o&&b.t!=='F'&&dist(j%W,j/W|0,b.x,b.y)<12);
+ const toward=target?dist(from.x,from.y,target.x,target.y)-dist(j%W,j/W|0,target.x,target.y):0;
+ const score=bonus-d0*.14+toward*8-(enemyNear?5:0)+R()*2;
+ let k=0;while(k<candidates.length&&candidates[k].score>score)k++;
+ if(k<8){candidates.splice(k,0,{i:j,score});if(candidates.length>8)candidates.pop()}
+}}
 return candidates.map(v=>v.i)}
 function aiExpandTerritory(o,maxOrders=1){
 if(maxOrders<=0||!aiCanMobilize(o))return 0;
@@ -545,14 +566,36 @@ if(orders<maxOrders){
 return orders;
 }
 function aiAttackTarget(o,enemy,from){
-const targets=bs.filter(b=>b.o===enemy),rank=b=>({D:92,G:78,C:86,P:48,T:38,K:35,H:24,Q:18,L:18,F:12}[b.t]||10);
-return targets.map(b=>{const d=dist(from.x,from.y,b.x,b.y),guard=bs.filter(x=>x.o===enemy&&(x.t==='D'||x.t==='G')&&dist(x.x,x.y,b.x,b.y)<5).length;return{b,score:rank(b)-d*.62-guard*((b.t==='D'||b.t==='G')?0:24)}}).sort((a,b)=>b.score-a.score)[0]?.b||null}
+const relation=rel(o,enemy),goal=relation?.warGoal||'limited',targets=bs.filter(b=>b.o===enemy&&!b.dead&&b.hp>0);
+const rank=goal==='capital'
+ ? b=>({C:190,D:78,G:70,T:54,K:48,P:42,H:30,Q:24,L:24,F:15}[b.t]||10)
+ : b=>({C:12,D:80,G:76,T:68,K:64,P:52,H:43,Q:38,L:38,F:30}[b.t]||10);
+const distanceWeight=goal==='capital'?.22:.72;
+return targets.map(b=>{
+ const d=dist(from.x,from.y,b.x,b.y);
+ const guard=bs.filter(x=>x.o===enemy&&(x.t==='D'||x.t==='G')&&dist(x.x,x.y,b.x,b.y)<5).length;
+ return{b,score:rank(b)-d*distanceWeight-guard*((b.t==='D'||b.t==='G')?0:24)}
+}).sort((a,b)=>b.score-a.score)[0]?.b||null}
 function aiDiplomaticTurn(o,contacts,myPower,foodMonths){
 const n=nat[o],memory=n.aiState||(n.aiState={}),interval=cfg.dif===2?45:cfg.dif===1?65:90;
 if(tick-(memory.diplomacyTick??-9999)<interval)return;
 memory.diplomacyTick=tick;
 const enemies=nat.map((v,i)=>i).filter(i=>i!==o&&nat[i].cells>0),wars=enemies.filter(e=>atWar(o,e));
 if(wars.length){
+ for(const e of wars){
+  const r=rel(o,e),goal=r?.warGoal||'limited',started=r?.warStarted??tick;
+  if(goal!=='limited'||tick-started<240)continue;
+  const leader=Number.isInteger(r.warLeader)?r.warLeader:o,target=Number.isInteger(r.warTarget)?r.warTarget:e;
+  const initial=Math.max(1,r.warStartCellsB||nat[target]?.cells||1);
+  const progress=o===leader?(initial-(nat[target]?.cells||0))/initial:o===target?(initial-(nat[o]?.cells||0))/initial:0;
+  const threshold=o===leader?.075:.13;
+  if(progress<threshold||tick-(r.warCeaseTick??-9999)<120)continue;
+  const chance=Math.max(.18,Math.min(.78,.20+progress*1.45+(o===leader&&nationPower(o)>nationPower(e)*1.05?.12:0)));
+  if(R()<chance){
+   r.warCeaseTick=rel(e,o).warCeaseTick=tick;
+   if(proposeDiplomacy(o,e,'ceasefire'))return;
+  }
+ }
  const strongest=wars.map(e=>({e,ratio:nationPower(e)/Math.max(1,myPower)})).sort((a,b)=>b.ratio-a.ratio)[0];
  const critical=strongest&&(cfg.dif===2
   ? foodMonths<14&&(strongest.ratio>1.75||wars.length>=4)
@@ -566,8 +609,7 @@ if(wars.length){
 }
 const trustLimit=cfg.dif===2?82:cfg.dif===1?70:60;
 const possible=enemies.filter(e=>{
- const r=rel(o,e);
- const activeAlliance=r?.alliance&&(!r.allianceUntil||r.allianceUntil>tick);
+ const r=rel(o,e),activeAlliance=r?.alliance&&(!r.allianceUntil||r.allianceUntil>tick);
  return contacts[e]>0&&!activeAlliance&&(r?.napUntil||0)<=tick&&(r?.trust??100)<trustLimit;
 }).map(e=>({e,ratio:myPower/Math.max(1,nationPower(e)),contact:contacts[e]}))
  .sort((a,b)=>(b.contact*2+b.ratio*20)-(a.contact*2+a.ratio*20));
@@ -576,23 +618,38 @@ const warThreshold=cfg.dif===2?.82:cfg.dif===1?.94:1.06;
 const foodThreshold=cfg.dif===2?25:cfg.dif===1?45:60;
 const supplyThreshold=cfg.dif===2?.32:cfg.dif===1?.40:.50;
 const campThreshold=cfg.dif===2?.48:cfg.dif===1?.60:.78;
-if(possible.length&&wars.length<maxWars&&possible[0].ratio>warThreshold&&foodMonths>foodThreshold&&(n.supplyRatio??1)>supplyThreshold&&camps(o).some(c=>c.g>buildingTroopCap(c)*campThreshold)){
- proposeDiplomacy(o,possible[0].e,'war');
- return;
+if(tick>=peaceUntil&&possible.length&&wars.length<maxWars&&possible[0].ratio>warThreshold&&foodMonths>foodThreshold&&(n.supplyRatio??1)>supplyThreshold&&camps(o).some(c=>c.g>buildingTroopCap(c)*campThreshold)){
+ const p=possible[0],r=rel(o,p.e);
+ const chance=Math.min(.70,.24+Math.max(0,p.ratio-warThreshold)*.4+Math.max(0,35-r.trust)*.007+Math.min(.12,p.contact*.01));
+ if(R()<chance){proposeDiplomacy(o,p.e,'war');return}
+}
+const borderPartners=enemies.filter(e=>{
+ const r=rel(o,e),activeAlliance=r?.alliance&&(!r.allianceUntil||r.allianceUntil>tick);
+ return contacts[e]>0&&!atWar(o,e)&&!activeAlliance;
+}).sort((a,b)=>rel(o,b).trust-rel(o,a).trust);
+if(borderPartners.length){
+ const partner=borderPartners[0],r=rel(o,partner);
+ if(r.trust>=45&&R()<Math.min(.55,.22+(r.trust-45)*.006)){
+  proposeDiplomacy(o,partner,'alliance');return;
+ }
+ if((r.tradeUntil||0)<=tick&&R()<.38){
+  const type=r.trust<40&&(r.napUntil||0)<=tick?'nap':'trade';
+  proposeDiplomacy(o,partner,type);return;
+ }
 }
 const strongEnemies=enemies.filter(e=>contacts[e]>0&&nationPower(e)>myPower*1.05&&!atWar(o,e))
  .sort((a,b)=>nationPower(b)-nationPower(a));
 if(strongEnemies.length){
  const threat=strongEnemies[0],friend=enemies.filter(e=>{
-  const r=rel(o,e);
-  return e!==threat&&!atWar(o,e)&&!(r?.alliance&&(!r.allianceUntil||r.allianceUntil>tick))&&(r?.trust||0)>48;
+  const r=rel(o,e),activeAlliance=r?.alliance&&(!r.allianceUntil||r.allianceUntil>tick);
+  return e!==threat&&contacts[e]>0&&!atWar(o,e)&&!activeAlliance&&(r?.trust||0)>48;
  }).sort((a,b)=>nationPower(b)-nationPower(a))[0];
  if(friend){proposeDiplomacy(o,friend,'alliance');return}
  const r=rel(o,threat);
  if((r.napUntil||0)<=tick&&!r.war&&r.trust>25){proposeDiplomacy(o,threat,'nap');return}
 }
 if(foodMonths>60&&n.gold>300&&cfg.dif!==2){
- const partner=enemies.filter(e=>!atWar(o,e)&&(rel(o,e)?.tradeUntil||0)<=tick&&rel(o,e)?.trust>38)
+ const partner=enemies.filter(e=>contacts[e]>0&&!atWar(o,e)&&(rel(o,e)?.tradeUntil||0)<=tick&&rel(o,e)?.trust>38)
   .sort((a,b)=>rel(o,b).trust-rel(o,a).trust)[0];
  if(partner)proposeDiplomacy(o,partner,'trade');
 }
@@ -795,23 +852,51 @@ function aiAggro(){for(let o=1;o<nat.length;o++){if(humanPlayers[o]||(tick+o*3)%
 if(!count('P')){const i=aiBuildSite(o,'P');if(i>=0){build(o,'P',i)}}
 if(used(o)<limit(o)){const want=count('K')<3+(n.cells/400|0)?'K':count('D')<2+(n.cells/600|0)&&n.gold>=B.D[2]?'D':count('T')<2+(n.cells/700|0)?'T':['K','H','P','L','Q','F'][R()*6|0];if(want==='F')aiBuildFarm(o);else if(n.gold>=B[want][2]){const i=aiBuildSite(o,want);if(i>=0)build(o,want,i)}}
 for(const b of bs)if(b.o===o&&(b.t==='K'||b.t==='D'))spread(b);
-if(tick>=peaceUntil&&!nat.some((v,e)=>e!==o&&v.cells&&atWar(o,e))){const{contacts}=aiBorderContacts(o),free=!nat.some((v,e)=>e&&atWar(0,e));nat.map((v,e)=>({e,s:(contacts[e]?2:0)+R()*1.5+(free&&!e&&contacts[0]?3:0)})).filter(c=>c.e!==o&&nat[c.e].cells&&!rel(o,c.e).alliance).sort((a,b)=>b.s-a.s).some(c=>applyTreaty(o,c.e,'war'))}
+/* Tuyên chiến chỉ do strategicAI quyết định, dựa trên biên giới tiếp giáp. */
 aiSmart(o)}}
-function findNeutral(o,x,y,claimed){const s=(y|0)*W+(x|0),seen=new Uint8Array(N),q=[s];seen[s]=1;for(let k=0;k<q.length&&k<80000;k++){const c=q[k];if(own[c]<0&&ter[c]>0&&!claimed.some(j=>dist(j%W,j/W|0,c%W,c/W|0)<14))return c;for(const d of[-1,1,-W,W]){const j=c+d;if(j>=0&&j<N&&!seen[j]&&Math.abs(j%W-c%W)<2&&pass(j,o)){seen[j]=1;q.push(j)}}}return-1}
-function aiSmart(o){const mine=armies.filter(a=>a.o===o),claimed=mine.filter(a=>a.path.length).map(a=>a.path.at(-1)),idle=mine.filter(a=>!a.path.length&&!a.voy&&!a.battleId&&!a.siegeId);
+function findNeutral(o,x,y,claimed){
+const s=(y|0)*W+(x|0),seen=new Uint8Array(N),q=[s];seen[s]=1;
+const frontier=c=>{
+ if(own[c]!==-1||ter[c]===0||ter[c]===5||!pass(c,o))return false;
+ const x=c%W;
+ for(const d of[-1,1,-W,W]){const j=c+d;if(j>=0&&j<N&&Math.abs(j%W-x)<=1&&own[j]===o)return true}
+ return false;
+};
+for(let k=0;k<q.length&&k<80000;k++){
+ const c=q[k];
+ if(frontier(c)&&!claimed.some(j=>dist(j%W,j/W|0,c%W,c/W|0)<14))return c;
+ for(const d of[-1,1,-W,W]){
+  const j=c+d;if(j<0||j>=N||seen[j]||Math.abs(j%W-c%W)>=2||!pass(j,o))continue;
+  const owner=own[j];
+  if(owner>=0&&owner!==o&&!atWar(o,owner)&&!rel(o,owner)?.borders)continue;
+  seen[j]=1;q.push(j);
+ }
+}
+return-1}
+function aiSmart(o){
+const mine=armies.filter(a=>a.o===o),claimed=mine.filter(a=>a.path.length).map(a=>a.path.at(-1)),idle=mine.filter(a=>!a.path.length&&!a.voy&&!a.battleId&&!a.siegeId);
+const inWar=nat.some((v,e)=>e!==o&&v.cells&&atWar(o,e));
 const foes=armies.filter(a=>atWar(o,a.o)&&own[(a.y|0)*W+(a.x|0)]===o);
-for(const a of idle){const home=camps(o).find(c=>dist(c.x,c.y,a.x,a.y)<6);if(a.n<20&&home){home.g+=a.n;a.n=0;continue}
-const foe=foes.sort((u,v)=>dist(a.x,a.y,u.x,u.y)-dist(a.x,a.y,v.x,v.y))[0];if(foe&&armyPower(a)>armyPower(foe)*.8&&order(a,(foe.y|0)*W+(foe.x|0)))continue;
-const i=findNeutral(o,a.x,a.y,claimed);if(i>=0&&order(a,i))claimed.push(i)}
+for(const a of idle){
+ const home=camps(o).find(c=>dist(c.x,c.y,a.x,a.y)<6);
+ if(a.n<20&&home){home.g+=a.n;a.n=0;continue}
+ const foe=foes.slice().sort((u,v)=>dist(a.x,a.y,u.x,u.y)-dist(a.x,a.y,v.x,v.y))[0];
+ if(foe&&armyPower(a)>armyPower(foe)*.8&&order(a,(foe.y|0)*W+(foe.x|0)))continue;
+ if(inWar)continue;
+ const i=findNeutral(o,a.x,a.y,claimed);
+ if(i>=0&&order(a,i))claimed.push(i);
+}
 armies=armies.filter(a=>a.n>0);
-let count=armies.filter(a=>a.o===o).length;for(const c of camps(o)){if(count>=10)break;if(c.g<30)continue;const i=findNeutral(o,c.x,c.y,claimed);if(i>=0&&raise(o,i,c)){claimed.push(i);count++}}
-if(!claimed.length&&has(o,'P')){for(let t=0;t<300;t++){const i=R()*N|0;if(own[i]<0&&pass(i)){const a=armies.find(a=>a.o===o&&!a.path.length&&!a.voy&&!a.battleId&&!a.siegeId);if(a)order(a,i);break}}}}
-const baseStep=step;step=function(){baseStep();runAuto();if(tick===peaceUntil){logEvent('Thời kỳ hòa bình kết thúc.');say('Hết thời gian hòa bình: các quốc gia bắt đầu gây chiến!')}updateSieges();aiAggro();lossPenalty()};
-function setAuto(b,auto){if(auto)b.auto={...auto,o:b.o,next:tick+1};else delete b.auto}
-function sendAuto(b,auto){if(net.role==='client')sendNetworkAction('auto',{camp:b.i,auto});else setAuto(b,auto)}
-function autoPress(p,i){if(!sel||!bs.includes(sel)){const c=camps(localPlayer).find(b=>dist(b.x,b.y,p.x,p.y)<hit(12));if(!c)return say('Hãy nhấn vào doanh trại hoặc thủ đô của bạn.');if(c.auto){sendAuto(c,null);return say('Đã hủy lệnh tấn công chu kỳ.')}sel=c;return say('Nhấn vào vị trí muốn tấn công.')}
-if(!pass(i))return say('Không thể chọn biển hoặc núi tuyết.');const camp=sel;sel=null;const card=modal('Chu kỳ tấn công','<section class="modal-section"><p>Mỗi đợt gửi '+pct+'% quân trong trại (tối đa 100, ít nhất 10).</p><div class="modal-actions">'+[10,30,60].map(v=>'<button data-every="'+v+'">Mỗi '+v+' giây</button>').join('')+'</div></section>');card.querySelectorAll('[data-every]').forEach(btn=>btn.onclick=()=>{sendAuto(camp,{t:i,every:+btn.dataset.every*10,pct});$('modal').hidden=true;tool='atk';ui();say('Đã đặt lệnh tấn công chu kỳ.')})}
-function runAuto(){for(const b of bs){const q=b.auto;if(!q)continue;if(q.o!==b.o){delete b.auto;continue}if(tick<q.next)continue;const old=pct;pct=q.pct;if(b.g*pct/100>=10&&raise(b.o,q.t,b))q.next=tick+q.every;else q.next=tick+50;pct=old}}
+if(inWar)return;
+let count=armies.filter(a=>a.o===o).length;
+for(const c of camps(o)){
+ if(count>=10)break;
+ if(c.g<30)continue;
+ const i=findNeutral(o,c.x,c.y,claimed);
+ if(i>=0&&raise(o,i,c)){claimed.push(i);count++}
+}
+/* Không gửi quân đến ô trung lập ngẫu nhiên ở xa: AI chỉ mở rộng theo biên giới có thể tiếp cận. */
+}
 cv.oncontextmenu=e=>e.preventDefault();
 const press=e=>{const p=pos(e);if(mode=='setup')return;
 if(mode=='edit'){if(tool=='fill'){if(inb(p.x,p.y))fill(p.y*W+p.x);return}snap();drag={paint:1};return dab(p.x,p.y)}if(!inb(p.x,p.y))return;const i=p.y*W+p.x;
