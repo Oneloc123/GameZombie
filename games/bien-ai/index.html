@@ -227,7 +227,7 @@ const NC=['#e8332f','#2f6ff0','#f2c318','#a23fd1','#ff7a12','#19c4b6','#ff5fa2',
 const cfg={ai:10,dif:1,gold:800,nb:0,mt:1},DIF=[{iv:60,mul:.7,atk:.07},{iv:30,mul:1,atk:.15},{iv:15,mul:1.5,atk:.35}];
 const B={C:['Thủ đô','♛',1500],K:['Doanh trại','⚔',300],F:['Trồng trọt','🌾',0],T:['Thị trấn','⌂',400],P:['Hải cảng','⚓',500],D:['Pháo đài','♜',1500],G:['Trường thành','🧱',12],Q:['Mỏ đá','⛏',250],L:['Khu gỗ','🪓',250],H:['Kho tiếp tế','▤',300],R:['Đường bộ','━',15],V:['Cầu gỗ','╫',55]};
 const limit=o=>Math.max(3,Math.floor((6+Math.floor(Math.max(0,nat[o]?.cells||0)/180))/2)),used=o=>bs.filter(b=>b.o==o&&b.t!=='C'&&b.t!=='G').length+new Set(bs.filter(b=>b.o==o&&b.t==='G').map(b=>b.wallGroup||b.id)).size,adj=(i,a,b)=>{for(let v=-2;v<=2;v++)for(let u=-2;u<=2;u++){const q=ter[i+v*W+u];if(q==a||q==b)return true}return false};
-let peaceUntil=0,snow=new Uint8Array(N),ter=new Uint8Array(N),riverPaths=[],riverMask=new Uint8Array(N),riverDraft=null,own,nat,bs,armies,ships,battles=[],sieges=[],nextArmyId=1,nextBattleId=1,nextStructureId=1,nextSiegeId=1,wallDraft=null,mode='play',tool='atk',brush=6,paint=1,paused=false,z=4,ox=0,oy=0,drag,tick=0,sel;
+let peaceUntil=0,snow=new Uint8Array(N),ter=new Uint8Array(N),mountainForest=new Set(),riverPaths=[],riverMask=new Uint8Array(N),riverDraft=null,own,nat,bs,armies,ships,battles=[],sieges=[],nextArmyId=1,nextBattleId=1,nextStructureId=1,nextSiegeId=1,wallDraft=null,mode='play',tool='atk',brush=6,paint=1,paused=false,z=4,ox=0,oy=0,drag,tick=0,sel;
 let localPlayer=0,roadOwner,bridgeOwner,roadCells=[],bridgeCells=[],logMaps=[],logSources=[],logisticsView=false,diplomacy=[],pendingOffers=[],eventLog=[],worldEvents=[],victoryMode='conquest',victoryProgress=0,net={role:null,peer:null,connections:[],hostConn:null,room:'',players:{},lastSent:0},humanPlayers={},recruitPlan={inf:45,spear:20,archer:20,cav:10,siege:0,scout:5},taxSlider=10,lastEconomy={},lastLogisticsTick=0,lastEventTick=0;
 const UNIT={inf:{name:'Bộ binh',cost:3,food:1,atk:1,def:1,speed:1,terrain:1},spear:{name:'Giáo binh',cost:4,food:1.1,atk:1.15,def:1.3,speed:.9,terrain:1.1},archer:{name:'Cung thủ',cost:4,food:.9,atk:1.35,def:.65,speed:.9,terrain:.8},cav:{name:'Kỵ binh',cost:9,food:1.5,atk:1.5,def:1.05,speed:1.65,terrain:1.2},siege:{name:'Công thành',cost:13,food:2,atk:2.2,def:.55,speed:.55,terrain:1.5},scout:{name:'Trinh sát',cost:5,food:.6,atk:.65,def:.55,speed:1.8,terrain:.6},convoy:{name:'Xe hậu cần',cost:6,food:2.2,atk:.2,def:.8,speed:.7,terrain:.9}};
 const TREATY_TICKS={alliance:2400,nap:1800,borders:1500,trade:1800,tribute:1600};
@@ -235,7 +235,7 @@ const cv=$('c'),g=cv.getContext('2d'),mk=(w,h)=>{let c=document.createElement('c
 const base=mk(W*S,H*S),ov=mk(W*2,H*2),say=t=>{const m=$('msg');m.textContent=t;m.hidden=false;clearTimeout(m.t);m.t=setTimeout(()=>m.hidden=true,3500)},dist=(a,b,c,d)=>Math.hypot(a-c,b-d),inb=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
 function noise(s){const h=(x,y)=>{let n=Math.imul(x,374761393)^Math.imul(y,668265263)^s;n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967296},L=(a,b,t)=>a+(b-a)*t*t*(3-2*t);
 return(x,y,o=4)=>{let v=0,a=.5,f=1;while(o--){let X=x*f,Y=y*f,i=Math.floor(X),j=Math.floor(Y);v+=a*L(L(h(i,j),h(i+1,j),X-i),L(h(i,j+1),h(i+1,j+1),X-i),Y-j);a/=2;f*=2}return v}}
-function gen(){const s=R()*1e9|0,a=noise(s),m=noise(s+7),r=noise(s+13),el=[],mt=[],big=[],isle=[],nb=cfg.nb||2+(R()*5|0),ni=6+(R()*42|0),wp=70+R()*127,sc=35+R()*50,
+function gen(){mountainForest.clear();const s=R()*1e9|0,a=noise(s),m=noise(s+7),r=noise(s+13),el=[],mt=[],big=[],isle=[],nb=cfg.nb||2+(R()*5|0),ni=6+(R()*42|0),wp=70+R()*127,sc=35+R()*50,
 e=(X,Y,b)=>{const c=b[5]??(b[5]=Math.cos(b[3])),n=b[6]??(b[6]=Math.sin(b[3])),k=b[4],q=b[2],dx=X-b[0],dy=Y-b[1],p=(dx*c+dy*n)/k,r=(dy*c-dx*n)*k;return Math.sqrt(p*p+r*r)/q};
 for(let k=0;k<2000&&big.length<nb;k++){const x=W*(.1+R()*.8),y=H*(.12+R()*.76),r=325/Math.sqrt(nb)*(.65+R()*.65);if(big.every(([u,v,q])=>dist(x,y,u,v)>(q+r)*.8))big.push([x,y,r,R()*3.14,.65+R()*.9])}
 for(let k=0;k<2000&&isle.length<ni;k++){const x=R()*W,y=R()*H,r=6+R()*R()*30,p=[x,y,r,R()*3.14,.6+R()];if(big.every(b=>e(x,y,b)>1+(r+6)/b[2])&&isle.every(([u,v,q])=>dist(x,y,u,v)>q+r+9))isle.push(p)}
@@ -1062,9 +1062,10 @@ function paintFarms(){const list=bs.filter(b=>b.t=='F').map(b=>[b,new Set(b.cell
 const box=(c,x,y,w,h)=>{fg.fillStyle=c;fg.fillRect(x,y,w,h)};
 for(const[,set]of list)for(const i of set){const x=i%W,y=i/W|0;if(y%2==0&&(x+(y>>1))%2==0){fg.fillStyle='#ffd84a';fg.fillRect(x*4,y*4+1,5,1.5)}}}
 const hit=r=>Math.max(2,r/z),icon=(x,y,f)=>{const u=Math.max(5,Math.min(11,z*2.5))/(3.2*z);g.save();g.translate(x,y);g.scale(u,u);f();g.restore()};
-function draw(){g.fillStyle='#132b3a';g.fillRect(0,0,cv.width,cv.height);g.save();g.translate(ox,oy);g.scale(z,z);g.drawImage(base,0,0,W,H);if(mode!=='play')drawRivers(g,mode==='edit'?riverDraft:null);
+function drawMountainForest(ctx){if(!mountainForest.size)return;ctx.save();for(const i of mountainForest){const q=ter[i];if(q!==4&&q!==5)continue;const x=i%W,y=i/W|0;ctx.fillStyle='rgba(15,35,25,.88)';ctx.beginPath();ctx.moveTo(x+.5,y+.12);ctx.lineTo(x+.16,y+.72);ctx.lineTo(x+.84,y+.72);ctx.closePath();ctx.fill();ctx.fillStyle=q===5?'#567451':'#35633b';ctx.beginPath();ctx.moveTo(x+.5,y+.19);ctx.lineTo(x+.23,y+.62);ctx.lineTo(x+.77,y+.62);ctx.closePath();ctx.fill();ctx.fillStyle=q===5?'#879978':'#719150';ctx.beginPath();ctx.moveTo(x+.5,y+.27);ctx.lineTo(x+.32,y+.48);ctx.lineTo(x+.68,y+.48);ctx.closePath();ctx.fill();ctx.fillStyle='#594b37';ctx.fillRect(x+.46,y+.62,.08,.13)}ctx.restore()}
+function draw(){g.fillStyle='#132b3a';g.fillRect(0,0,cv.width,cv.height);g.save();g.translate(ox,oy);g.scale(z,z);g.drawImage(base,0,0,W,H);if(mode!=='play'){drawMountainForest(g);drawRivers(g,mode==='edit'?riverDraft:null)}
 g.textAlign='center';g.textBaseline='middle';
-if(mode=='play'){g.drawImage(fc,0,0,W,H);g.imageSmoothingEnabled=false;g.drawImage(ov,0,0,W,H);g.imageSmoothingEnabled=true;if(logisticsView&&window.__logImage)g.drawImage(window.__logImage,0,0,W,H);drawRivers(g);
+if(mode=='play'){g.drawImage(fc,0,0,W,H);g.imageSmoothingEnabled=false;g.drawImage(ov,0,0,W,H);g.imageSmoothingEnabled=true;if(logisticsView&&window.__logImage)g.drawImage(window.__logImage,0,0,W,H);drawMountainForest(g);drawRivers(g);
 for(const i of roadCells){const x=i%W,y=i/W|0;g.fillStyle=roadOwner[i]===localPlayer?'#e9d49a':'#817b6b';g.fillRect(x-.45,y-.45,.9,.9)}for(const i of bridgeCells){const x=i%W,y=i/W|0;g.fillStyle='#b88a59';g.fillRect(x-.65,y-.65,1.3,1.3)}
 for(const b of bs)if(b.t==='G'&&b.cells?.length>1){g.save();g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(b.cells[0]%W,b.cells[0]/W|0);for(let k=1;k<b.cells.length;k++)g.lineTo(b.cells[k]%W,b.cells[k]/W|0);g.strokeStyle='#101820';g.lineWidth=10/z;g.stroke();g.strokeStyle=NC[b.o];g.lineWidth=7/z;g.stroke();g.strokeStyle='#fff4c3';g.lineWidth=1.6/z;g.stroke();g.restore()}if(wallDraft){g.save();g.strokeStyle='#fff1b0';g.lineWidth=1.5/z;g.setLineDash([2/z,2/z]);g.beginPath();g.arc(wallDraft.x,wallDraft.y,3.5,0,Math.PI*2);g.stroke();g.setLineDash([]);g.restore()}
 for(const b of bs){
@@ -1097,9 +1098,9 @@ $('flag').textContent=[n.debuff>0?'Mất thủ đô: đang suy yếu':'',paused?
 for(const b of $('tools').querySelectorAll('[data-cost]'))b.classList.toggle('poor',n.gold<(b.dataset.tool=='C'&&!has(localPlayer,'C')?900:+b.dataset.cost));updateInspect()}
 const store=v=>{try{if(v){localStorage.setItem('bienai',JSON.stringify(v));return true}else return JSON.parse(localStorage.getItem('bienai'))||{}}catch(e){if(v)say('Trình duyệt không cho lưu.');return{}}};
 let pct=50,undo=[],redo=[],mapName='';
-const copyMap=()=>({ter:ter.slice(),rivers:riverPaths.map(p=>p.slice())});
+const copyMap=()=>({ter:ter.slice(),rivers:riverPaths.map(p=>p.slice()),forestMountains:[...mountainForest]});
 const snap=()=>{undo.push(copyMap());if(undo.length>20)undo.shift();redo=[]};
-const swap=(from,to,msg)=>{if(!from.length)return say(msg);to.push(copyMap());const v=from.pop();ter=v&&v.ter?Uint8Array.from(v.ter):Uint8Array.from(v);rebuildRiverMask(v&&v.rivers?v.rivers:[]);render()};
+const swap=(from,to,msg)=>{if(!from.length)return say(msg);to.push(copyMap());const v=from.pop();ter=v&&v.ter?Uint8Array.from(v.ter):Uint8Array.from(v);mountainForest=new Set((v&&Array.isArray(v.forestMountains)?v.forestMountains:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<N&&(ter[i]===4||ter[i]===5)));rebuildRiverMask(v&&v.rivers?v.rivers:[]);render()};
 function mapSourceDimensions(raw,width=0,height=0){
  const size=typeof raw==='string'?raw.length:raw?.length;
  if(Number.isInteger(+width)&&Number.isInteger(+height)&&+width>0&&+height>0&&(+width)*(+height)===size)return[+width,+height];
@@ -1138,11 +1139,14 @@ function resizeRiverPaths(paths,sw,sh){
   return Math.round(y*(H-1)/Math.max(1,sh-1))*W+Math.round(x*(W-1)/Math.max(1,sw-1));
  }):[]).filter(p=>p.length>1);
 }
-function packMap(){return{format:'bien-ai-map',version:1,width:W,height:H,name:mapName||'Bản đồ',terrain:ter.join(''),rivers:riverPaths.map(p=>p.slice())}}
+function packMap(){return{format:'bien-ai-map',version:1,width:W,height:H,name:mapName||'Bản đồ',terrain:ter.join(''),rivers:riverPaths.map(p=>p.slice()),forestMountains:[...mountainForest]}}
 function applyMapData(data,fallbackName,verb='Đã mở'){
  const raw=typeof data==='string'||Array.isArray(data)?data:(data?.terrain??data?.ter??data?.map),dims=mapSourceDimensions(raw,data?.width,data?.height),next=mapTerrain(raw,data?.width,data?.height);
  if(!next)throw new Error('Kích thước hoặc dữ liệu địa hình không được hỗ trợ.');
- snap();ter=next;rebuildRiverMask(resizeRiverPaths(data&&typeof data==='object'&&!Array.isArray(data)&&Array.isArray(data.rivers)?data.rivers:[],dims[0],dims[1]));
+ snap();ter=next;mountainForest=new Set();
+ const storedForest=data&&typeof data==='object'&&!Array.isArray(data)&&Array.isArray(data.forestMountains)?data.forestMountains:[];
+ for(const value of storedForest){const n=Number(value);if(!Number.isInteger(n)||n<0||n>=dims[0]*dims[1])continue;const sx=n%dims[0],sy=n/dims[0]|0,tx=Math.round(sx*(W-1)/Math.max(1,dims[0]-1)),ty=Math.round(sy*(H-1)/Math.max(1,dims[1]-1)),i=ty*W+tx;if(ter[i]===4||ter[i]===5)mountainForest.add(i)}
+ rebuildRiverMask(resizeRiverPaths(data&&typeof data==='object'&&!Array.isArray(data)&&Array.isArray(data.rivers)?data.rivers:[],dims[0],dims[1]));
  mapName=data&&typeof data==='object'&&!Array.isArray(data)&&typeof data.name==='string'&&data.name.trim()?data.name:fallbackName||'';
  render();ui();say(verb+' bản đồ '+(mapName||'không tên')+'.');
 }
@@ -1161,7 +1165,9 @@ function chooseMapImport(){
  const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.hidden=true;document.body.append(input);
  input.onchange=()=>{const file=input.files&&input.files[0];input.remove();if(file)importMapFile(file)};input.click();
 }
-function fill(s){const old=ter[s];if(old==paint)return;snap();const q=[s];ter[s]=paint;for(const i of q)for(const d of[-1,1,-W,W]){const j=i+d;if(j>=0&&j<N&&Math.abs(j%W-i%W)<2&&ter[j]==old){ter[j]=paint;q.push(j)}}refreshRiverMask();render()}
+function sparseMountainForest(i){let h=(i+0x9e3779b9)|0;h=Math.imul(h^(h>>>16),0x21f0aaad);h=Math.imul(h^(h>>>15),0x735a2d97);h=(h^(h>>>15))>>>0;return h%100<22}
+function paintTerrainCell(i){if(paint===2&&(ter[i]===4||ter[i]===5)){if(sparseMountainForest(i))mountainForest.add(i);else mountainForest.delete(i);return}ter[i]=paint;mountainForest.delete(i)}
+function fill(s){const old=ter[s];if(old===paint)return;snap();const preserveMountain=paint===2&&(old===4||old===5),seen=new Uint8Array(N),q=[s];seen[s]=1;const apply=i=>{if(preserveMountain){if(sparseMountainForest(i))mountainForest.add(i);else mountainForest.delete(i)}else{ter[i]=paint;mountainForest.delete(i)}};apply(s);for(let k=0;k<q.length;k++){const i=q[k];for(const d of[-1,1,-W,W]){const j=i+d;if(j>=0&&j<N&&Math.abs(j%W-i%W)<2&&!seen[j]&&ter[j]===old){seen[j]=1;q.push(j);apply(j)}}}refreshRiverMask();render()}
 
 function openSetup(){mode='setup';tool='pan';sel=null;drag=null;$('msg').hidden=true;z=Math.max(cv.width/W,cv.height/H);ox=(cv.width-W*z)/2;oy=(cv.height-H*z)/2;ui()}
 function setupUI(el){el.innerHTML='<h1>Thiết lập ván đấu</h1>';
@@ -1188,7 +1194,7 @@ tb('up','Nâng cấp',()=>tool='up',tool=='up');tb('del','Hủy doanh trại',()
 sl('Quân xuất trận',10,100,pct,'%',v=>pct=v);
 bt(ac,paused?'Tiếp tục':'Tạm dừng',()=>paused=!paused);bt(ac,'Ngoại giao',()=>openDiplomacy());bt(ac,'Quân đoàn',()=>openRecruitment());bt(ac,logisticsView?'Tắt hậu cần':'Hậu cần',()=>{logisticsView=!logisticsView;if(logisticsView&&!logMaps[localPlayer])recalcLogistics(localPlayer);paintLogistics()});bt(ac,'Kinh tế',()=>openEconomy());bt(ac,'Sự kiện',()=>openChronicle());bt(ac,'Mạng',()=>openNetwork());bt(ac,'Ván mới',()=>{if(net.role==='host')endNetwork();gen();openSetup()});bt(ac,'Xưởng bản đồ',()=>{mode='edit';tool='paint'})}
 else{TN.forEach((s,i)=>tb('#'+COL[i].map(v=>v.toString(16).padStart(2,'0')).join(''),s,()=>{paint=i;if(tool!='fill')tool='paint'},tool!='pan'&&paint==i));
-tb('blank','Đổ màu',()=>tool='fill',tool=='fill');tb('blank','Vẽ sông',()=>{tool='river';say('Kéo từ núi tuyết/núi đến biển để tạo dòng sông đúng chiều.')},tool==='river');tb('pan','Kéo',()=>tool='pan',tool=='pan');tb('undo','Hoàn tác',()=>swap(undo,redo,'Không còn gì để hoàn tác.'));tb('up','Làm lại',()=>swap(redo,undo,'Không còn gì để làm lại.'));tb('dice','Ngẫu nhiên',()=>{snap();gen()});tb('blank','Trống',()=>{snap();ter.fill(1);riverPaths=[];riverDraft=null;refreshRiverMask();render()});tb('blank','Toàn biển',()=>{snap();ter.fill(0);riverPaths=[];riverDraft=null;refreshRiverMask();render()});
+tb('blank','Đổ màu',()=>tool='fill',tool=='fill');tb('blank','Vẽ sông',()=>{tool='river';say('Kéo từ núi tuyết/núi đến biển để tạo dòng sông đúng chiều.')},tool==='river');tb('pan','Kéo',()=>tool='pan',tool=='pan');tb('undo','Hoàn tác',()=>swap(undo,redo,'Không còn gì để hoàn tác.'));tb('up','Làm lại',()=>swap(redo,undo,'Không còn gì để làm lại.'));tb('dice','Ngẫu nhiên',()=>{snap();gen()});tb('blank','Trống',()=>{snap();ter.fill(1);mountainForest.clear();riverPaths=[];riverDraft=null;refreshRiverMask();render()});tb('blank','Toàn biển',()=>{snap();ter.fill(0);mountainForest.clear();riverPaths=[];riverDraft=null;refreshRiverMask();render()});
 sl('Cỡ cọ',1,40,brush,'',v=>brush=v);bt(x,'Xuất JSON',exportMap);bt(x,'Nhập JSON',chooseMapImport);
 const name=document.createElement('input');name.type='text';name.placeholder='Tên bản đồ';name.setAttribute('aria-label','Tên bản đồ');name.size=14;name.value=mapName;name.oninput=()=>mapName=name.value;x.append(name);
 bt(x,'Lưu',()=>{if(!name.value.trim())return say('Hãy nhập tên bản đồ.');mapName=name.value.trim();const m=store();m[mapName]=packMap();if(store(m))say('Đã lưu bản đồ và sông.')});
@@ -1197,7 +1203,7 @@ bt(x,'Xóa bản đã chọn',()=>{const m=store();if(!s.value)return say('Hãy 
 bt(ac,'Chơi bản đồ này',openSetup).className='main'}
 t.scrollLeft=sx;hud()}
 const pos=e=>{const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;return{px,py,x:Math.floor((px-ox)/z),y:Math.floor((py-oy)/z)}};
-function dab(x,y){for(let b=-brush;b<=brush;b++)for(let a=-brush;a<=brush;a++)if(a*a+b*b<=brush*brush&&inb(x+a,y+b))ter[(y+b)*W+x+a]=paint;refreshRiverMask();render([x-brush,y-brush,x+brush+1,y+brush+1])}
+function dab(x,y){for(let b=-brush;b<=brush;b++)for(let a=-brush;a<=brush;a++)if(a*a+b*b<=brush*brush&&inb(x+a,y+b))paintTerrainCell((y+b)*W+x+a);refreshRiverMask();render([x-brush,y-brush,x+brush+1,y+brush+1])}
 // ===== Chiếm đất, hình phạt tổn thất, AI bành trướng =====
 function captureLand(o,t){const source=(t.y|0)*W+(t.x|0);for(let v=-8;v<=8;v++)for(let u=-8;u<=8;u++){const x=t.x+u,y=t.y+v,i=y*W+x;if(inb(x,y)&&u*u+v*v<=64&&!riverMask[i]&&!riverBlocksLine(source,i)&&pass(i)&&(own[i]===t.o||own[i]<0))own[i]=o}if(t.t==='C'){nat[t.o].debuff=900;say(NN[t.o]+' đã mất thủ đô!')}}
 function lossPenalty(){if(tick%5)return;const cells=nat.map(()=>0);for(let i=0;i<N;i++)if(own[i]>=0)cells[own[i]]++;nat.forEach((n,o)=>{const troops=army(o),lc=Math.max(0,(n.prevCells??cells[o])-cells[o]),lt=Math.max(0,(n.prevTroops??troops)-troops-(n.spent||0));n.spent=0;if(lc||lt>=1){const r=lc/Math.max(1,n.prevCells||1);n.pop=Math.max(50,n.pop-n.pop*Math.min(.5,r*1.5)-lc*.3-lt*1.2);n.gold=Math.max(0,n.gold-n.gold*Math.min(.5,r*1.5)-lc*.6-lt*2);if(o===localPlayer&&(lc>20||lt>15))say('Tổn thất lãnh thổ/quân đội: vàng và dân số giảm mạnh!')}n.prevCells=cells[o];n.prevTroops=troops})}
