@@ -221,13 +221,13 @@ input[type=range]{accent-color:var(--teal)}
 <div class="panel" id="zoom"></div>
 <div class="panel" id="setup" hidden></div><div id="inspect" class="panel"></div><div id="modal" hidden><div class="modal-card" role="dialog" aria-modal="true"></div></div>
 <script>
-const S=2,W=640,H=400,N=W*H,$=i=>document.getElementById(i),R=Math.random;
+const S=2,W=900,H=568,N=W*H,$=i=>document.getElementById(i),R=Math.random;
 const COL=[[30,66,88],[112,128,62],[52,82,44],[186,160,108],[124,108,86],[236,240,244],[158,146,98]],TN=['Biển','Đồng bằng','Rừng','Sa mạc','Núi','Núi tuyết','Thung lũng'];
 const NC=['#e8332f','#2f6ff0','#f2c318','#a23fd1','#ff7a12','#19c4b6','#ff5fa2','#8bc34a','#8d6e63','#00acc1','#7e57c2','#d4e157','#ec407a','#26a69a','#ff7043','#5c6bc0','#9ccc65','#ab47bc','#78909c','#ffa726','#26c6da'],NN=['Bạn','Lam Quốc','Hoàng Quốc','Tử Quốc','Hỏa Quốc','Lục Quốc','Hồng Quốc','Bạch Quốc','Thanh Quốc','Tĩnh Quốc','Vân Quốc','Minh Quốc','Dạ Quốc','Phong Quốc','Hải Quốc','Sơn Quốc','Nguyệt Quốc','Thương Quốc','Vũ Quốc','Thiên Quốc','Long Quốc'];
 const cfg={ai:10,dif:1,gold:800,nb:0,mt:1},DIF=[{iv:60,mul:.7,atk:.07},{iv:30,mul:1,atk:.15},{iv:15,mul:1.5,atk:.35}];
 const B={C:['Thủ đô','♛',1500],K:['Doanh trại','⚔',300],F:['Trồng trọt','🌾',0],T:['Thị trấn','⌂',400],P:['Hải cảng','⚓',500],D:['Pháo đài','♜',1500],G:['Trường thành','🧱',12],Q:['Mỏ đá','⛏',250],L:['Khu gỗ','🪓',250],H:['Kho tiếp tế','▤',300],R:['Đường bộ','━',15],V:['Cầu gỗ','╫',55]};
 const limit=o=>Math.max(3,Math.floor((6+Math.floor(Math.max(0,nat[o]?.cells||0)/180))/2)),used=o=>bs.filter(b=>b.o==o&&b.t!=='C'&&b.t!=='G').length+new Set(bs.filter(b=>b.o==o&&b.t==='G').map(b=>b.wallGroup||b.id)).size,adj=(i,a,b)=>{for(let v=-2;v<=2;v++)for(let u=-2;u<=2;u++){const q=ter[i+v*W+u];if(q==a||q==b)return true}return false};
-let peaceUntil=0,snow=new Uint8Array(N),ter=new Uint8Array(N),riverPaths=[],riverMask=new Uint8Array(N),own,nat,bs,armies,ships,battles=[],sieges=[],nextArmyId=1,nextBattleId=1,nextStructureId=1,nextSiegeId=1,wallDraft=null,mode='play',tool='atk',brush=6,paint=1,paused=false,z=4,ox=0,oy=0,drag,tick=0,sel;
+let peaceUntil=0,snow=new Uint8Array(N),ter=new Uint8Array(N),riverPaths=[],riverMask=new Uint8Array(N),riverDraft=null,own,nat,bs,armies,ships,battles=[],sieges=[],nextArmyId=1,nextBattleId=1,nextStructureId=1,nextSiegeId=1,wallDraft=null,mode='play',tool='atk',brush=6,paint=1,paused=false,z=4,ox=0,oy=0,drag,tick=0,sel;
 let localPlayer=0,roadOwner,bridgeOwner,roadCells=[],bridgeCells=[],logMaps=[],logSources=[],logisticsView=false,diplomacy=[],pendingOffers=[],eventLog=[],worldEvents=[],victoryMode='conquest',victoryProgress=0,net={role:null,peer:null,connections:[],hostConn:null,room:'',players:{},lastSent:0},humanPlayers={},recruitPlan={inf:45,spear:20,archer:20,cav:10,siege:0,scout:5},taxSlider=10,lastEconomy={},lastLogisticsTick=0,lastEventTick=0;
 const UNIT={inf:{name:'Bộ binh',cost:3,food:1,atk:1,def:1,speed:1,terrain:1},spear:{name:'Giáo binh',cost:4,food:1.1,atk:1.15,def:1.3,speed:.9,terrain:1.1},archer:{name:'Cung thủ',cost:4,food:.9,atk:1.35,def:.65,speed:.9,terrain:.8},cav:{name:'Kỵ binh',cost:9,food:1.5,atk:1.5,def:1.05,speed:1.65,terrain:1.2},siege:{name:'Công thành',cost:13,food:2,atk:2.2,def:.55,speed:.55,terrain:1.5},scout:{name:'Trinh sát',cost:5,food:.6,atk:.65,def:.55,speed:1.8,terrain:.6},convoy:{name:'Xe hậu cần',cost:6,food:2.2,atk:.2,def:.8,speed:.7,terrain:.9}};
 const TREATY_TICKS={alliance:2400,nap:1800,borders:1500,trade:1800,tribute:1600};
@@ -235,10 +235,10 @@ const cv=$('c'),g=cv.getContext('2d'),mk=(w,h)=>{let c=document.createElement('c
 const base=mk(W*S,H*S),ov=mk(W*2,H*2),say=t=>{const m=$('msg');m.textContent=t;m.hidden=false;clearTimeout(m.t);m.t=setTimeout(()=>m.hidden=true,3500)},dist=(a,b,c,d)=>Math.hypot(a-c,b-d),inb=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
 function noise(s){const h=(x,y)=>{let n=Math.imul(x,374761393)^Math.imul(y,668265263)^s;n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967296},L=(a,b,t)=>a+(b-a)*t*t*(3-2*t);
 return(x,y,o=4)=>{let v=0,a=.5,f=1;while(o--){let X=x*f,Y=y*f,i=Math.floor(X),j=Math.floor(Y);v+=a*L(L(h(i,j),h(i+1,j),X-i),L(h(i,j+1),h(i+1,j+1),X-i),Y-j);a/=2;f*=2}return v}}
-function gen(){const s=R()*1e9|0,a=noise(s),m=noise(s+7),r=noise(s+13),el=[],mt=[],big=[],isle=[],nb=cfg.nb||2+(R()*5|0),ni=4+(R()*30|0),wp=50+R()*90,sc=25+R()*35,
+function gen(){const s=R()*1e9|0,a=noise(s),m=noise(s+7),r=noise(s+13),el=[],mt=[],big=[],isle=[],nb=cfg.nb||2+(R()*5|0),ni=6+(R()*42|0),wp=70+R()*127,sc=35+R()*50,
 e=(X,Y,b)=>{const c=b[5]??(b[5]=Math.cos(b[3])),n=b[6]??(b[6]=Math.sin(b[3])),k=b[4],q=b[2],dx=X-b[0],dy=Y-b[1],p=(dx*c+dy*n)/k,r=(dy*c-dx*n)*k;return Math.sqrt(p*p+r*r)/q};
-for(let k=0;k<2000&&big.length<nb;k++){const x=W*(.1+R()*.8),y=H*(.12+R()*.76),r=230/Math.sqrt(nb)*(.65+R()*.65);if(big.every(([u,v,q])=>dist(x,y,u,v)>(q+r)*.8))big.push([x,y,r,R()*3.14,.65+R()*.9])}
-for(let k=0;k<2000&&isle.length<ni;k++){const x=R()*W,y=R()*H,r=6+R()*R()*30,p=[x,y,r,R()*3.14,.6+R()];if(big.every(b=>e(x,y,b)>1+(r+6)/b[2])&&isle.every(([u,v,q])=>dist(x,y,u,v)>q+r+6))isle.push(p)}
+for(let k=0;k<2000&&big.length<nb;k++){const x=W*(.1+R()*.8),y=H*(.12+R()*.76),r=325/Math.sqrt(nb)*(.65+R()*.65);if(big.every(([u,v,q])=>dist(x,y,u,v)>(q+r)*.8))big.push([x,y,r,R()*3.14,.65+R()*.9])}
+for(let k=0;k<2000&&isle.length<ni;k++){const x=R()*W,y=R()*H,r=6+R()*R()*30,p=[x,y,r,R()*3.14,.6+R()];if(big.every(b=>e(x,y,b)>1+(r+6)/b[2])&&isle.every(([u,v,q])=>dist(x,y,u,v)>q+r+9))isle.push(p)}
 for(let i=0;i<N;i++){let x=i%W,y=i/W|0;const X=x+(a(x/sc,y/sc)-.5)*wp,Y=y+(a(x/sc+31,y/sc+17)-.5)*wp,d=big.map(b=>e(X,Y,b)).sort((p,q)=>p-q);el[i]=d[0]<1&&(d[1]??9)-d[0]>.12||isle.some(b=>Math.abs(X-b[0])<b[2]*1.7&&Math.abs(Y-b[1])<b[2]*1.7&&e(X,Y,b)<1)?1:0;mt[i]=1-Math.abs(r(x/24,y/24,4)*2.1-1)+.25*m(x/40,y/40)}
 const sea=.5,land=mt.filter((v,i)=>el[i]>=sea).sort((p,q)=>p-q),mc=land[land.length*[.68,.46,.28][cfg.mt]|0],sn=land[land.length*[.97,.91,.82][cfg.mt]|0];
 for(let i=0;i<N;i++){let x=i%W,y=i/W|0,w=m(x/45+9,y/45);ter[i]=el[i]<sea?0:mt[i]>sn?5:mt[i]>mc?4:w<.37?3:w>.54?2:1}carve();generateRivers();render()}
@@ -246,13 +246,53 @@ for(let i=0;i<N;i++){let x=i%W,y=i/W|0,w=m(x/45+9,y/45);ter[i]=el[i]<sea?0:mt[i]
 function carve(){const seen=new Uint8Array(N),made=[];
 for(let s=0;s<N;s++){if(ter[s]!=5||seen[s])continue;const c=[s];seen[s]=1;for(const i of c)for(const d of[-1,1,-W,W]){const j=i+d;if(ter[j]==5&&!seen[j]){seen[j]=1;c.push(j)}}
 if(c.length<80)continue;let need=Math.min(4,1+(c.length/500|0));
-for(let k=0;k<40&&need;k++){const m=c[R()*c.length|0],x=m%W,y=m/W|0;if(made.some(([u,v])=>dist(x,y,u,v)<28))continue;
-const walk=(dx,dy)=>{for(let t=1,out=0;t<60;t++){const X=Math.round(x+dx*t),Y=Math.round(y+dy*t),q=ter[Y*W+X];if(!inb(X,Y)||!q)return 0;if(q!=5&&(q!=4||++out>10))return t}return 0};
+for(let k=0;k<40&&need;k++){const m=c[R()*c.length|0],x=m%W,y=m/W|0;if(made.some(([u,v])=>dist(x,y,u,v)<38))continue;
+const walk=(dx,dy)=>{for(let t=1,out=0;t<84;t++){const X=Math.round(x+dx*t),Y=Math.round(y+dy*t),q=ter[Y*W+X];if(!inb(X,Y)||!q)return 0;if(q!=5&&(q!=4||++out>10))return t}return 0};
 let best;for(let a=0;a<12;a++){const dx=Math.cos(a*Math.PI/12),dy=Math.sin(a*Math.PI/12),p=walk(dx,dy),n=walk(-dx,-dy);if(p&&n&&(!best||p+n<best.p+best.n))best={dx,dy,p,n}}
 if(!best)continue;const{dx,dy,p,n}=best,ph=R()*7;
-for(let t=-n;t<=p;t+=.5){const o=Math.sin((t+n)/(p+n)*Math.PI)*Math.sin(t*.22+ph)*3.5,X=Math.round(x+dx*t-dy*o),Y=Math.round(y+dy*t+dx*o);
+for(let t=-n;t<=p;t+=.5){const o=Math.sin((t+n)/(p+n)*Math.PI)*Math.sin(t*.22+ph)*5,X=Math.round(x+dx*t-dy*o),Y=Math.round(y+dy*t+dx*o);
 for(let v=-1;v<=1;v++)for(let u=-1;u<=1;u++){const j=(Y+v)*W+X+u;if(inb(X+u,Y+v)&&(ter[j]==4||ter[j]==5))ter[j]=6}}
 made.push([x,y]);need--}}}
+function riverLowland(q){return q===1||q===2||q===3||q===6}
+function riverCanFlow(from,to){
+ const a=ter[from],b=ter[to];
+ if(a===0)return false;
+ if(b===0)return true;
+ if(a===5)return b===5||b===4;
+ if(a===4)return b===4||riverLowland(b);
+ return riverLowland(a)&&riverLowland(b);
+}
+function riverPathProblem(path){
+ if(!Array.isArray(path)||path.length<8)return 'Hãy kéo một dòng sông dài hơn 8 ô.';
+ const first=path[0],last=path[path.length-1];
+ if(!Number.isInteger(first)||!Number.isInteger(last)||first<0||first>=N||last<0||last>=N)return 'Điểm đầu hoặc cuối nằm ngoài bản đồ.';
+ if(ter[first]===0&&(ter[last]===4||ter[last]===5))path.reverse();
+ if(ter[path[0]]!==4&&ter[path[0]]!==5)return 'Sông phải bắt đầu từ núi tuyết hoặc núi.';
+ if(ter[path[path.length-1]]!==0)return 'Hãy kéo dòng sông đến tận biển.';
+ const seen=new Set();
+ for(let k=0;k<path.length;k++){
+  const i=path[k];if(!Number.isInteger(i)||i<0||i>=N)return 'Dòng sông ra ngoài bản đồ.';
+  if(seen.has(i))return 'Dòng sông không được tự cắt hoặc quay ngược.';
+  seen.add(i);
+  if(riverMask[i])return 'Dòng sông mới không được chồng lên dòng sông có sẵn.';
+  if(k){
+   const p=path[k-1];
+   if(Math.abs(i%W-p%W)>1||Math.abs((i/W|0)-(p/W|0))>1)return 'Đường sông bị đứt đoạn.';
+   if(!riverCanFlow(p,i))return 'Dòng chảy phải theo hướng núi tuyết → núi → đồng bằng/rừng/sa mạc → biển.';
+   if(ter[p]===0)return 'Không thể tiếp tục dòng sông sau khi đã ra biển.';
+  }
+ }
+ return '';
+}
+function appendRiverSegment(path,x1,y1){
+ if(!inb(x1,y1)||!path)return;
+ if(!path.length){path.push(y1*W+x1);return}
+ let p=path[path.length-1],x0=p%W,y0=p/W|0,dx=Math.abs(x1-x0),sx=x0<x1?1:-1,dy=-Math.abs(y1-y0),sy=y0<y1?1:-1,err=dx+dy;
+ while((x0!==x1||y0!==y1)&&path.length<N){
+  const e2=2*err;if(e2>=dy){err+=dy;x0+=sx}if(e2<=dx){err+=dx;y0+=sy}
+  const i=y0*W+x0;if(path[path.length-1]!==i)path.push(i);
+ }
+}
 function generateRivers(){
  riverPaths=[];riverMask=new Uint8Array(N);
  const seaDist=new Int16Array(N);seaDist.fill(32767);const queue=new Int32Array(N);let head=0,tail=0;
@@ -265,39 +305,42 @@ function generateRivers(){
   if(i<N-W&&seaDist[i+W]>d){seaDist[i+W]=d;queue[tail++]=i+W}
  }
  const sources=[];
- for(let i=0;i<N;i++)if(ter[i]>0&&ter[i]!==5&&seaDist[i]>=24&&seaDist[i]<=130)sources.push(i);
+ for(let i=0;i<N;i++)if((ter[i]===5||ter[i]===4)&&seaDist[i]>=15&&seaDist[i]<=Math.floor(Math.min(W,H)*.47))sources.push(i);
  if(!sources.length)return;
- const desired=Math.max(5,Math.min(14,Math.round(N/32000))),starts=[],dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
- for(let made=0,tries=0;made<desired&&tries<desired*70;tries++){
+ const desired=Math.max(40,Math.min(110,Math.round(N/6400))),starts=[],dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+ for(let made=0,tries=0;made<desired&&tries<desired*100;tries++){
   const start=sources[R()*sources.length|0],sx=start%W,sy=start/W|0;
-  if(starts.some(i=>dist(sx,sy,i%W,i/W|0)<26)||riverMask[start])continue;
-  const seen=new Uint8Array(N),path=[start];seen[start]=1;let cur=start,px=0,py=0,stagnant=0;
-  while(path.length<300&&seaDist[cur]>1){
-   const x=cur%W,y=cur/W|0,dc=seaDist[cur],candidates=[];
+  if(starts.some(i=>dist(sx,sy,i%W,i/W|0)<12)||riverMask[start])continue;
+  const seen=new Uint8Array(N),path=[start];seen[start]=1;let cur=start,px=0,py=0,stagnant=0,reachedSea=false;
+  while(path.length<520){
+   const x=cur%W,y=cur/W|0,dc=seaDist[cur],candidates=[],sea=[];
    for(const[dx,dy]of dirs){
     const nx=x+dx,ny=y+dy;if(!inb(nx,ny))continue;
-    const j=ny*W+nx,ds=seaDist[j];
-    if(ter[j]===0||ter[j]===5||seen[j]||riverMask[j]||ds>dc+1||(stagnant>=4&&ds>=dc))continue;
+    const j=ny*W+nx;if(seen[j]||riverMask[j])continue;
+    if(ter[j]===0){if(riverCanFlow(cur,j))sea.push(j);continue}
+    if(!riverCanFlow(cur,j)||seaDist[j]>dc+1||(stagnant>=3&&seaDist[j]>=dc))continue;
     const align=px||py?1-(dx*px+dy*py)/(Math.hypot(dx,dy)*Math.hypot(px,py)):0;
-    const score=ds*.72+align*1.3+(ter[j]===4?.45:0)+(ter[j]===3?.12:0)+R()*2.1;
-    candidates.push({j,dx,dy,ds,score});
+    const typePenalty=ter[j]===5&&ter[cur]!==5?8:0;
+    const score=seaDist[j]*.72+align*1.3+typePenalty+R()*2.1;
+    candidates.push({j,dx,dy,ds:seaDist[j],score});
    }
+   if(sea.length){sea.sort((a,b)=>seaDist[a]-seaDist[b]);path.push(sea[0]);reachedSea=true;break}
    if(!candidates.length)break;
    candidates.sort((a,b)=>a.score-b.score);
-   let next=candidates[0];if(candidates[1]&&R()<.24)next=candidates[1];if(candidates[2]&&R()<.07)next=candidates[2];
+   let next=candidates[0];if(candidates[1]&&R()<.2)next=candidates[1];if(candidates[2]&&R()<.06)next=candidates[2];
    seen[next.j]=1;path.push(next.j);stagnant=next.ds>=dc?stagnant+1:0;cur=next.j;px=next.dx;py=next.dy;
   }
-  if(path.length<24||seaDist[path[path.length-1]]>1)continue;
+  if(path.length<18||!reachedSea||riverPathProblem(path))continue;
   riverPaths.push(path);starts.push(start);for(const i of path)riverMask[i]=1;made++;
  }
 }
 function rebuildRiverMask(paths){
- riverPaths=(Array.isArray(paths)?paths:[]).slice(0,32).map(p=>Array.isArray(p)?p.map(Number).filter(i=>Number.isInteger(i)&&i>=0&&i<N).slice(0,N):[]).filter(p=>p.length>1);
+ riverPaths=(Array.isArray(paths)?paths:[]).slice(0,160).map(p=>Array.isArray(p)?p.map(Number).filter(i=>Number.isInteger(i)&&i>=0&&i<N).slice(0,N):[]).filter(p=>p.length>1);
  refreshRiverMask();
 }
 function refreshRiverMask(){
  riverMask=new Uint8Array(N);
- for(const path of riverPaths)for(const i of path)if(ter[i]>0&&ter[i]!==5)riverMask[i]=1;
+ for(const path of riverPaths)for(const i of path)if(Number.isInteger(i)&&i>=0&&i<N)riverMask[i]=1;
 }
 function riverBlocksLine(from,to){
  if(from<0||to<0||from>=N||to>=N)return false;
@@ -310,22 +353,21 @@ function riverBlocksLine(from,to){
  }
  return false;
 }
-function drawRivers(ctx){
- if(!riverPaths.length)return;
+function drawRivers(ctx,preview=null){
+ if(!riverPaths.length&&!preview?.length)return;
  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
- const stroke=path=>{
-  if(path.length<2)return;
+ const stroke=(path,draft=false)=>{
+  if(!path||path.length<2)return;
   ctx.beginPath();ctx.moveTo(path[0]%W+.5,(path[0]/W|0)+.5);
   for(let k=1;k<path.length;k++)ctx.lineTo(path[k]%W+.5,(path[k]/W|0)+.5);
-  ctx.strokeStyle='#102f43';ctx.lineWidth=3.4/z;ctx.stroke();
-  ctx.strokeStyle='#238fc4';ctx.lineWidth=2.15/z;ctx.stroke();
-  ctx.strokeStyle='#a4eaff';ctx.lineWidth=.48/z;ctx.stroke();
+  if(draft)ctx.setLineDash([4/z,3/z]);
+  ctx.strokeStyle='#12354a';ctx.lineWidth=3.8/z;ctx.stroke();
+  ctx.strokeStyle=draft?'#2f7186':'#20556c';ctx.lineWidth=2.7/z;ctx.stroke();
+  ctx.strokeStyle='#397486';ctx.lineWidth=.65/z;ctx.stroke();
+  if(draft)ctx.setLineDash([]);
  };
- for(const river of riverPaths){
-  let segment=[];
-  for(const i of river){if(riverMask[i])segment.push(i);else{stroke(segment);segment=[]}}
-  stroke(segment);
- }
+ for(const river of riverPaths)stroke(river);
+ if(preview?.length>1)stroke(preview,true);
  ctx.restore();
 }
 let TX;
@@ -398,7 +440,7 @@ if(n<10)return fail(o,'Doanh trại chưa đủ quân (cần ít nhất 10 quân
 // Quân đoàn mới bắt đầu ở cấp tướng 1, giới hạn 100 quân. Không thu vàng khi lập quân đoàn.
 n=Math.min(100,n);const plan=o?aiRecruitPlan(o):recruitPlan,comp=makeComposition(n,plan);
 if(n<(o!==0?24:10))return false;const a={id:nextArmyId++,o,n,x:c.x,y:c.y,path:[],sup:1,units:comp,morale:82,rations:Math.max(80,n*.65+(comp.convoy||0)*5),general:n>=30?createGeneral(o):null,xp:0,losses:0,foodNeed:0};if(!order(a,i,join))return false;c.g-=n;armies.push(a);return a}
-function take(a,i){if(!pass(i,a.o)||own[i]==a.o||riverMask[i])return;const x=i%W,y=i/W|0;if(ter[i]===0)return;const defender=own[i];if(defender>=0&&defender!==a.o){const relation=rel(a.o,defender);if(!relation?.war||relation?.alliance)return;}if(bs.some(b=>b.o!==a.o&&b.t!=='F'&&b.hp>0&&(b.i===i||(b.t==='G'&&b.cells?.includes(i)))))return;if(defender>=0&&defender!==a.o&&!diplomacy[a.o]?.[defender]?.war)return;if(bs.some(b=>b.o!=a.o&&((b.t==='D'&&dist(x,y,b.x,b.y)<4)||(b.t==='G'&&b.hp>0&&dist(x,y,b.x,b.y)<3))))return;
+function take(a,i){if(!pass(i,a.o)||own[i]==a.o||riverMask[i]||riverBlocksLine((a.y|0)*W+(a.x|0),i))return;const x=i%W,y=i/W|0;if(ter[i]===0)return;const defender=own[i];if(defender>=0&&defender!==a.o){const relation=rel(a.o,defender);if(!relation?.war||relation?.alliance)return;}if(bs.some(b=>b.o!==a.o&&b.t!=='F'&&b.hp>0&&(b.i===i||(b.t==='G'&&b.cells?.includes(i)))))return;if(defender>=0&&defender!==a.o&&!diplomacy[a.o]?.[defender]?.war)return;if(bs.some(b=>b.o!=a.o&&((b.t==='D'&&dist(x,y,b.x,b.y)<4)||(b.t==='G'&&b.hp>0&&dist(x,y,b.x,b.y)<3))))return;
 const c=[0,.3,.5,.45,2,0,.5][ter[i]]*(own[i]>=0?2.5:.4)/((own[i]<0?Math.max(.35,a.sup):a.sup)*(nat[a.o].debuff?.5:1));if(a.n<c)return;a.n-=c;if(own[i]<0)nat[a.o].spent=(nat[a.o].spent||0)+c;own[i]=a.o;(a.took||=new Set()).add(i);
 for(const b of bs)if(b.i==i&&b.o!=a.o){a.n-=Math.min(a.n,b.g*.8);b.g=0;if(b.t==='C'){nat[b.o].debuff=900;b.dead=1;logEvent(NN[a.o]+' đã chiếm thủ đô của '+NN[b.o]+'.');say(NN[b.o]+' đã mất thủ đô!');if(atWar(a.o,b.o))applyTreaty(a.o,b.o,'ceasefire')}else b.o=a.o}}
 function march(a){if(a.battleId&&battles.some(b=>b.id===a.battleId))return;if(a.siegeId&&sieges.some(b=>b.id===a.siegeId))return;if(!a.path.length)a.took=null;if(a.voy&&!a.path.length){if(!ships.some(v=>v.o===a.o&&v.port===a.voy.port))boardShip(a);return}const d=a.supplyDist??near(a.o,a.x,a.y);a.sup=a.supplyLevel??(1/(1+Math.max(0,d-30)/30));
@@ -426,7 +468,7 @@ for(const e of armies)if(e!==a&&e.n>0&&a.n>0&&!a.battleId&&!e.battleId){
 }
 if(a.n<3&&!a.battleId){a.n=0;if(a.o===localPlayer)say('Một quân đoàn đã tan rã.')}}
 function build(o,t,i,cells){const n=nat[o],x=i%W,y=i/W|0;
-if(riverMask[i])return fail(o,'Không thể xây công trình trực tiếp trên lòng sông.');
+if(t!=='V'&&riverMask[i])return fail(o,'Không thể xây công trình trực tiếp trên lòng sông.');
 if(t==='R'){if(!own||own[i]!==o||!pass(i,o))return fail(o,'Đường bộ phải nằm trên lãnh thổ có thể đi lại của bạn.');if(roadOwner[i]===o)return fail(o,'Ô này đã có đường.');if(![-1,1,-W,W].some(d=>{const j=i+d;return j>=0&&j<N&&(roadOwner[j]===o||bs.some(b=>b.o===o&&Math.abs(b.i-j)<2))}))return fail(o,'Đường phải nối với một tuyến đường hoặc công trình.');const cost=15+(ter[i]===4?20:0);if(n.gold<cost)return fail(o,'Thiếu vàng để xây đường.');n.gold-=cost;roadOwner[i]=o;roadCells.push(i);return true}
 if(t==='V'){if(ter[i]!==0||bridgeOwner[i]>=0)return fail(o,'Cầu chỉ được xây trên ô biển trống.');const coast=[-1,1,-W,W].some(d=>{const j=i+d;return j>=0&&j<N&&own[j]===o&&ter[j]>0&&ter[j]!==5});if(!coast&&![-1,1,-W,W].some(d=>{const j=i+d;return j>=0&&j<N&&bridgeOwner[j]===o}))return fail(o,'Cầu phải bắt đầu từ bờ biển thuộc quyền kiểm soát hoặc nối cầu hiện có.');let count=0;for(const d of[-1,1,-W,W]){let j=i+d;while(j>=0&&j<N&&bridgeOwner[j]===o&&count<20){count++;j+=d}}if(count>=7)return fail(o,'Một nhịp cầu không được dài quá 8 ô.');if(n.gold<55)return fail(o,'Cần 55 vàng để xây cầu.');n.gold-=55;bridgeOwner[i]=o;bridgeCells.push(i);return true}
 
@@ -1028,7 +1070,7 @@ function paintFarms(){const list=bs.filter(b=>b.t=='F').map(b=>[b,new Set(b.cell
 const box=(c,x,y,w,h)=>{fg.fillStyle=c;fg.fillRect(x,y,w,h)};
 for(const[,set]of list)for(const i of set){const x=i%W,y=i/W|0;if(y%2==0&&(x+(y>>1))%2==0){fg.fillStyle='#ffd84a';fg.fillRect(x*4,y*4+1,5,1.5)}}}
 const hit=r=>Math.max(2,r/z),icon=(x,y,f)=>{const u=Math.max(5,Math.min(11,z*2.5))/(3.2*z);g.save();g.translate(x,y);g.scale(u,u);f();g.restore()};
-function draw(){g.fillStyle='#132b3a';g.fillRect(0,0,cv.width,cv.height);g.save();g.translate(ox,oy);g.scale(z,z);g.drawImage(base,0,0,W,H);if(mode!=='play')drawRivers(g);
+function draw(){g.fillStyle='#132b3a';g.fillRect(0,0,cv.width,cv.height);g.save();g.translate(ox,oy);g.scale(z,z);g.drawImage(base,0,0,W,H);if(mode!=='play')drawRivers(g,mode==='edit'?riverDraft:null);
 g.textAlign='center';g.textBaseline='middle';
 if(mode=='play'){g.drawImage(fc,0,0,W,H);g.imageSmoothingEnabled=false;g.drawImage(ov,0,0,W,H);g.imageSmoothingEnabled=true;if(logisticsView&&window.__logImage)g.drawImage(window.__logImage,0,0,W,H);drawRivers(g);
 for(const i of roadCells){const x=i%W,y=i/W|0;g.fillStyle=roadOwner[i]===localPlayer?'#e9d49a':'#817b6b';g.fillRect(x-.45,y-.45,.9,.9)}for(const i of bridgeCells){const x=i%W,y=i/W|0;g.fillStyle='#b88a59';g.fillRect(x-.65,y-.65,1.3,1.3)}
@@ -1066,16 +1108,49 @@ let pct=50,undo=[],redo=[],mapName='';
 const copyMap=()=>({ter:ter.slice(),rivers:riverPaths.map(p=>p.slice())});
 const snap=()=>{undo.push(copyMap());if(undo.length>20)undo.shift();redo=[]};
 const swap=(from,to,msg)=>{if(!from.length)return say(msg);to.push(copyMap());const v=from.pop();ter=v&&v.ter?Uint8Array.from(v.ter):Uint8Array.from(v);rebuildRiverMask(v&&v.rivers?v.rivers:[]);render()};
-function mapTerrain(raw){
- if(typeof raw==='string'&&(raw.length===N||raw.length===320*200)&&/^[0-6]+$/.test(raw))return raw.length===N?Uint8Array.from(raw,Number):Uint8Array.from({length:N},(_,i)=>+raw[((i/W|0)>>1)*320+((i%W)>>1)]);
- if((Array.isArray(raw)||ArrayBuffer.isView(raw))&&raw.length===N){for(let i=0;i<N;i++){const v=Number(raw[i]);if(!Number.isInteger(v)||v<0||v>6)return null}return Uint8Array.from(raw,Number)}
- return null;
+function mapSourceDimensions(raw,width=0,height=0){
+ const size=typeof raw==='string'?raw.length:raw?.length;
+ if(Number.isInteger(+width)&&Number.isInteger(+height)&&+width>0&&+height>0&&(+width)*(+height)===size)return[+width,+height];
+ if(size===N)return[W,H];
+ if(size===640*400)return[640,400];
+ if(size===320*200)return[320,200];
+ return[0,0];
+}
+function resizeTerrainMap(src,sw,sh){
+ const out=new Uint8Array(N);
+ for(let y=0;y<H;y++){
+  const sy=Math.min(sh-1,Math.floor(y*sh/H)),from=sy*sw;
+  for(let x=0;x<W;x++)out[y*W+x]=src[from+Math.min(sw-1,Math.floor(x*sw/W))];
+ }
+ return out;
+}
+function mapTerrain(raw,width=0,height=0){
+ let src;
+ if(typeof raw==='string'){
+  if(!/^[0-6]+$/.test(raw))return null;
+  src=Uint8Array.from(raw,Number);
+ }else if(Array.isArray(raw)||ArrayBuffer.isView(raw)){
+  for(let i=0;i<raw.length;i++){const v=Number(raw[i]);if(!Number.isInteger(v)||v<0||v>6)return null}
+  src=Uint8Array.from(raw,Number);
+ }else return null;
+ const dims=mapSourceDimensions(raw,width,height),sw=dims[0],sh=dims[1];
+ if(!sw||!sh||sw*sh!==src.length)return null;
+ return sw===W&&sh===H?src:resizeTerrainMap(src,sw,sh);
+}
+function resizeRiverPaths(paths,sw,sh){
+ if(!Array.isArray(paths)||!sw||!sh)return[];
+ if(sw===W&&sh===H)return paths;
+ return paths.map(path=>Array.isArray(path)?path.map(i=>{
+  if(!Number.isInteger(+i)||+i<0||+i>=sw*sh)return -1;
+  const x=+i%sw,y=(+i/sw|0);
+  return Math.round(y*(H-1)/Math.max(1,sh-1))*W+Math.round(x*(W-1)/Math.max(1,sw-1));
+ }):[]).filter(p=>p.length>1);
 }
 function packMap(){return{format:'bien-ai-map',version:1,width:W,height:H,name:mapName||'Bản đồ',terrain:ter.join(''),rivers:riverPaths.map(p=>p.slice())}}
 function applyMapData(data,fallbackName,verb='Đã mở'){
- const raw=typeof data==='string'||Array.isArray(data)?data:(data?.terrain??data?.ter??data?.map),next=mapTerrain(raw);
- if(!next)throw new Error('Địa hình không đúng định dạng 640 × 400.');
- snap();ter=next;rebuildRiverMask(data&&typeof data==='object'&&!Array.isArray(data)&&Array.isArray(data.rivers)?data.rivers:[]);
+ const raw=typeof data==='string'||Array.isArray(data)?data:(data?.terrain??data?.ter??data?.map),dims=mapSourceDimensions(raw,data?.width,data?.height),next=mapTerrain(raw,data?.width,data?.height);
+ if(!next)throw new Error('Kích thước hoặc dữ liệu địa hình không được hỗ trợ.');
+ snap();ter=next;rebuildRiverMask(resizeRiverPaths(data&&typeof data==='object'&&!Array.isArray(data)&&Array.isArray(data.rivers)?data.rivers:[],dims[0],dims[1]));
  mapName=data&&typeof data==='object'&&!Array.isArray(data)&&typeof data.name==='string'&&data.name.trim()?data.name:fallbackName||'';
  render();ui();say(verb+' bản đồ '+(mapName||'không tên')+'.');
 }
@@ -1087,7 +1162,7 @@ function exportMap(){
 }
 function importMapFile(file){
  const reader=new FileReader();reader.onerror=()=>say('Không thể đọc tệp bản đồ.');
- reader.onload=()=>{try{applyMapData(JSON.parse(String(reader.result)),file.name.replace(/\.json$/i,''),'Đã nhập')}catch(e){say('Tệp JSON không hợp lệ hoặc không phải bản đồ 640 × 400.') }};
+ reader.onload=()=>{try{applyMapData(JSON.parse(String(reader.result)),file.name.replace(/\.json$/i,''),'Đã nhập')}catch(e){say('Tệp JSON không hợp lệ hoặc kích thước bản đồ không được hỗ trợ.')}};
  reader.readAsText(file);
 }
 function chooseMapImport(){
@@ -1121,7 +1196,7 @@ tb('up','Nâng cấp',()=>tool='up',tool=='up');tb('del','Hủy doanh trại',()
 sl('Quân xuất trận',10,100,pct,'%',v=>pct=v);
 bt(ac,paused?'Tiếp tục':'Tạm dừng',()=>paused=!paused);bt(ac,'Ngoại giao',()=>openDiplomacy());bt(ac,'Quân đoàn',()=>openRecruitment());bt(ac,logisticsView?'Tắt hậu cần':'Hậu cần',()=>{logisticsView=!logisticsView;if(logisticsView&&!logMaps[localPlayer])recalcLogistics(localPlayer);paintLogistics()});bt(ac,'Kinh tế',()=>openEconomy());bt(ac,'Sự kiện',()=>openChronicle());bt(ac,'Mạng',()=>openNetwork());bt(ac,'Ván mới',()=>{if(net.role==='host')endNetwork();gen();openSetup()});bt(ac,'Xưởng bản đồ',()=>{mode='edit';tool='paint'})}
 else{TN.forEach((s,i)=>tb('#'+COL[i].map(v=>v.toString(16).padStart(2,'0')).join(''),s,()=>{paint=i;if(tool!='fill')tool='paint'},tool!='pan'&&paint==i));
-tb('blank','Đổ màu',()=>tool='fill',tool=='fill');tb('pan','Kéo',()=>tool='pan',tool=='pan');tb('undo','Hoàn tác',()=>swap(undo,redo,'Không còn gì để hoàn tác.'));tb('up','Làm lại',()=>swap(redo,undo,'Không còn gì để làm lại.'));tb('dice','Ngẫu nhiên',()=>{snap();gen()});tb('blank','Trống',()=>{snap();ter.fill(1);render()});
+tb('blank','Đổ màu',()=>tool='fill',tool=='fill');tb('blank','Vẽ sông',()=>{tool='river';say('Kéo từ núi tuyết/núi đến biển để tạo dòng sông đúng chiều.')},tool==='river');tb('pan','Kéo',()=>tool='pan',tool=='pan');tb('undo','Hoàn tác',()=>swap(undo,redo,'Không còn gì để hoàn tác.'));tb('up','Làm lại',()=>swap(redo,undo,'Không còn gì để làm lại.'));tb('dice','Ngẫu nhiên',()=>{snap();gen()});tb('blank','Trống',()=>{snap();ter.fill(1);riverPaths=[];riverDraft=null;refreshRiverMask();render()});
 sl('Cỡ cọ',1,40,brush,'',v=>brush=v);bt(x,'Xuất JSON',exportMap);bt(x,'Nhập JSON',chooseMapImport);
 const name=document.createElement('input');name.type='text';name.placeholder='Tên bản đồ';name.setAttribute('aria-label','Tên bản đồ');name.size=14;name.value=mapName;name.oninput=()=>mapName=name.value;x.append(name);
 bt(x,'Lưu',()=>{if(!name.value.trim())return say('Hãy nhập tên bản đồ.');mapName=name.value.trim();const m=store();m[mapName]=packMap();if(store(m))say('Đã lưu bản đồ và sông.')});
@@ -1185,7 +1260,7 @@ for(const c of camps(o)){
 }
 cv.oncontextmenu=e=>e.preventDefault();
 const press=e=>{const p=pos(e);if(mode=='setup')return;
-if(mode=='edit'){if(tool=='fill'){if(inb(p.x,p.y))fill(p.y*W+p.x);return}snap();drag={paint:1};return dab(p.x,p.y)}if(!inb(p.x,p.y))return;const i=p.y*W+p.x;
+if(mode=='edit'){if(tool==='river'){if(!inb(p.x,p.y))return;snap();riverDraft=[p.y*W+p.x];drag={river:1};return}if(tool=='fill'){if(inb(p.x,p.y))fill(p.y*W+p.x);return}snap();drag={paint:1};return dab(p.x,p.y)}if(!inb(p.x,p.y))return;const i=p.y*W+p.x;
 if(tool==='auto'){autoPress(p,i);return}
 if(tool=='atk'){const a=armies.find(a=>a.o==localPlayer&&dist(a.x,a.y,p.x,p.y)<hit(14)),c=camps(localPlayer).find(b=>dist(b.x,b.y,p.x,p.y)<hit(12));
 if(a&&a==sel){sel=null;say('Đã bỏ chọn.')}
@@ -1197,10 +1272,10 @@ else if(sel&&bs.includes(sel)&&sel.o==localPlayer){if(net.role==='client')sendNe
 else if(tool==='demolish'){const b=bs.find(b=>b.o===localPlayer&&b.t==='K'&&dist(b.x,b.y,p.x,p.y)<hit(12));if(!b){say('Chọn một doanh trại của bạn để hủy.')}else{const ok=net.role==='client'?sendNetworkAction('demolishBarracks',{i:b.i}):demolishBarracks(localPlayer,b.i);if(ok){say(net.role==='client'?'Đã gửi lệnh hủy doanh trại.':'Đã hủy doanh trại. Quân đồn trú (nếu có) đã được chuyển thành quân đoàn.');sel=null;tool='atk';ui()}}}else if(tool=='up'){const b=bs.find(b=>b.o===localPlayer&&b.t==='G'&&b.cells?.includes(i))||bs.find(b=>b.o==localPlayer&&b.t!='F'&&b.t!=='G'&&structureDistance(b,p.x,p.y)<hit(12))||bs.find(b=>b.o==localPlayer&&b.t=='F'&&b.cells.includes(i));b?(sel=b,net.role==='client'?sendNetworkAction('upgrade',{i:b.i}):upgrade(b)):say('Nhấn vào công trình của bạn.')}
 else if(tool==='G'){if(!wallDraft){if(own[i]!==localPlayer||ter[i]===0||ter[i]===5)return say('Điểm đầu Trường thành phải nằm trên đất có thể xây của bạn.');wallDraft={i,x:p.x,y:p.y};say('Đã chọn điểm đầu Trường thành. Nhấn điểm thứ hai để hoàn thành đoạn tường.')}else{const start=wallDraft.i;wallDraft=null;const ok=net.role==='client'?sendNetworkAction('buildWall',{start,end:i}):buildGreatWall(localPlayer,start,i);if(ok){say(net.role==='client'?'Đã gửi lệnh xây Trường thành.':'Đã xây Trường thành.');tool='atk';ui()}else ui()}}
 else if(tool=='F')drag={farm:1,x:p.x,y:p.y,cx:p.x,cy:p.y};else if(net.role==='client'?sendNetworkAction('build',{tool,i}):build(localPlayer,tool,i)){say(net.role==='client'?'Đã gửi lệnh xây '+B[tool][0]+'.':'Đã xây '+B[tool][0]);tool='atk';ui()}};
-const move=e=>{if(!drag)return;const p=pos(e);if(drag.pan){ox+=p.px-drag.px;oy+=p.py-drag.py;drag.px=p.px;drag.py=p.py}else if(drag.paint)dab(p.x,p.y);else{drag.cx=p.x;drag.cy=p.y}};
+const move=e=>{if(!drag)return;const p=pos(e);if(drag.pan){ox+=p.px-drag.px;oy+=p.py-drag.py;drag.px=p.px;drag.py=p.py}else if(drag.paint)dab(p.x,p.y);else if(drag.river){appendRiverSegment(riverDraft,p.x,p.y)}else{drag.cx=p.x;drag.cy=p.y}};
 const release=()=>{if(drag?.farm){const c=[],used=new Set(bs.flatMap(b=>b.cells||[]));
 for(let y=Math.min(drag.y,drag.cy);y<=Math.max(drag.y,drag.cy);y++)for(let x=Math.min(drag.x,drag.cx);x<=Math.max(drag.x,drag.cx);x++){let i=y*W+x;if(inb(x,y)&&own[i]==localPlayer&&(ter[i]==1||ter[i]==2)&&!used.has(i))c.push(i)}
-if(c.length<9)say('Kéo một vùng đồng bằng hoặc rừng rộng hơn. Núi và sa mạc không trồng được.');else if(net.role==='client'?sendNetworkAction('build',{tool:'F',i:c[c.length/2|0],cells:c}):build(localPlayer,'F',c[c.length/2|0],c)){say(net.role==='client'?'Đã gửi lệnh khai khẩn.':'Đã khai khẩn '+c.length+' ô ruộng.');tool='atk';ui()}}drag=null};
+if(c.length<9)say('Kéo một vùng đồng bằng hoặc rừng rộng hơn. Núi và sa mạc không trồng được.');else if(net.role==='client'?sendNetworkAction('build',{tool:'F',i:c[c.length/2|0],cells:c}):build(localPlayer,'F',c[c.length/2|0],c)){say(net.role==='client'?'Đã gửi lệnh khai khẩn.':'Đã khai khẩn '+c.length+' ô ruộng.');tool='atk';ui()}}if(drag?.river){const river=riverDraft||[],problem=riverPathProblem(river);riverDraft=null;if(problem)say(problem);else{riverPaths.push(river.slice());refreshRiverMask();render();say('Đã tạo dòng sông dài '+river.length+' ô.');tool='paint';ui()}}drag=null};
 const pts=new Map();let tap;
 const zoomAt=(x,y,k)=>{const nz=Math.max(.5,Math.min(24,z*k));ox=x-(x-ox)*nz/z;oy=y-(y-oy)*nz/z;z=nz};
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);const p=pos(e);pts.set(e.pointerId,p);
