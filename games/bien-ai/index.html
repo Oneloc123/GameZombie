@@ -1459,7 +1459,7 @@ cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);const p=pos(e);pts.set(e.
 if(pts.size>1){drag=tap=null;return}
 if(e.button||tool=='pan'){drag={pan:1,px:p.px,py:p.py};return}
 if(mode=='edit'||tool=='F')press(e);else tap={clientX:e.clientX,clientY:e.clientY,px:p.px,py:p.py}};
-cv.onpointermove=e=>{const old=pts.get(e.pointerId);if(!old)return;const p=pos(e);pts.set(e.pointerId,p);
+cv.onpointermove=e=>{const p=pos(e);if(mode==='edit')hover=p;const old=pts.get(e.pointerId);if(!old)return;pts.set(e.pointerId,p);
 if(pts.size>1){const q=[...pts].find(([k])=>k!=e.pointerId)[1],d0=dist(old.px,old.py,q.px,q.py);ox+=(p.px-old.px)/2;oy+=(p.py-old.py)/2;if(d0)zoomAt((p.px+q.px)/2,(p.py+q.py)/2,dist(p.px,p.py,q.px,q.py)/d0);return}
 if(tap&&dist(p.px,p.py,tap.px,tap.py)>8){drag={pan:1,px:tap.px,py:tap.py};tap=null}hover=p;if(drag?.shape){drag.b=p;return}move(e)};
 cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);if(tap&&e.type=='pointerup')press(tap);tap=null;if(drag?.shape&&e.type=='pointerup')applyShape();release()};
