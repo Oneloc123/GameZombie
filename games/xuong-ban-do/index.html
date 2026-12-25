@@ -1,5 +1,6 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Xưởng bản đồ Biên Ải</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Charm:wght@700&family=Dancing+Script:wght@600;700&family=Lora:ital,wght@0,600;0,700;1,600&family=Montserrat:ital,wght@0,600;0,700;1,600&family=Oswald:wght@600;700&family=Patrick+Hand&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap">
+<style>
 :root{--panel:rgba(13,27,38,.88);--line:rgba(190,220,235,.16);--ink:#eef4f6;--mute:#93abb8;--gold:#e8c252;color-scheme:dark}
 *{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}
 body{background:#132b3a;color:var(--ink);font:13px/1.35 "Be Vietnam Pro",system-ui,sans-serif;font-variant-numeric:tabular-nums}
@@ -29,10 +30,19 @@ input[type=range]{accent-color:var(--gold);width:140px}
 #name{padding:10px 16px;font-size:17px;font-weight:700;color:var(--gold)}
 #zoom{top:45%}#extra{max-width:min(100%,1100px);max-height:30vh;overflow:auto}#modal{position:fixed;inset:0;z-index:10;background:#06121dcc;display:grid;place-items:center;padding:14px}#modal[hidden]{display:none}#modal>div{width:min(400px,100%);padding:18px;background:#0a1822}#modal h2{margin:0;font-size:19px}.row{display:flex;gap:8px;margin-top:12px}.row select{width:100%}
 #modal.low{background:none;place-items:end center}
+#tabs{display:flex;gap:4px;justify-content:center}#tabs button{flex:1;min-width:84px;min-height:40px;font-weight:700}.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;width:100%}.hint{display:block;width:100%;text-align:center;opacity:.8}.gl{display:block;font-style:normal;font-size:22px;line-height:24px}#tools:empty{display:none}#acts{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}#extra{max-height:26vh}
+.grp button.tool{border-color:var(--line)}
+#bottom{gap:4px}#extra{padding:3px 5px;max-height:24vh;gap:4px}#extra[hidden]{display:none}#extra:not(.open)>:not(.bar){display:none}
+.grp.bar{flex-wrap:nowrap;justify-content:safe center;overflow-x:auto}.grp.bar button{flex:none;white-space:nowrap}
+#extra button,#extra select,#extra input[type=text]{min-height:30px;padding:3px 8px;font-size:13px}.hint{font-size:12px}
+#tools{padding:3px}#tools button{min-width:52px;padding:3px 5px;gap:1px;font-size:11px;min-height:40px}#tools .sw{width:18px;height:18px}#tools svg{width:18px;height:18px}.gl{font-size:16px;line-height:18px}
+#tabs{padding:3px}#tabs button{min-width:0;min-height:32px;padding:3px 8px;font-size:13px}
+#hide{position:fixed;right:8px;top:62%;z-index:5;min-height:34px;padding:4px 10px;font-size:13px;pointer-events:auto}body.clean #top,body.clean #bottom,body.clean #zoom{display:none}body.clean #hide{top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));opacity:.65}
+.dens{display:flex;align-items:center;gap:4px;flex:none;font-size:13px}.dens input{width:90px}
 </style></head><body><div id="wrap"><canvas id="c"></canvas></div>
 <div id="top"><div class="panel" id="name">Xưởng bản đồ</div><div class="panel" id="acts"></div></div>
-<div id="bottom"><div class="panel" id="msg" role="status" hidden></div><div class="panel" id="extra"></div><div class="panel" id="tools"></div></div>
-<div class="panel" id="zoom"></div><div id="modal" hidden><div class="panel" role="dialog" aria-modal="true"></div></div>
+<div id="bottom"><div class="panel" id="msg" role="status" hidden></div><div class="panel" id="extra"></div><div class="panel" id="tools"></div><div class="panel" id="tabs"></div></div>
+<div class="panel" id="zoom"></div><button id="hide" class="panel" aria-pressed="false">🙈 Ẩn nút</button><div id="modal" hidden><div class="panel" role="dialog" aria-modal="true"></div></div>
 <script>
 let S=2,cfg={nb:0,mt:1},ter,mountainForest=new Set(),riverPaths=[],riverMask,riverDraft=null,snow,tool='paint',brush=6,paint=1,z=1,ox=0,oy=0,drag=null,hover=null,shape='round',mirror='none',only=-1,undo=[],redo=[],mapName='';
 const W=900,H=568,N=W*H,$=i=>document.getElementById(i),R=Math.random;
@@ -203,7 +213,8 @@ else if(q==4){v=(fine-.5)*40;if(Z[k]<1.1)mix(c,[82,98,54],.35);if(Z[k]>2.1)mix(c
 else if(q==6){mix(c,[96,118,62],Math.max(0,(big-.4)*2));v=(fine-.5)*18}
 else if(q==7){const df=Math.min(1,bil(dry,CX[k],CY[k])*4);mix(c,[166,150,86],Math.max(0,(big-.45)*2.2));mix(c,[196,166,108],df);v=(fine-.5)*24}
 else v=(fine-.5)*14;
-const ci=Math.max(0,Math.min(H-1,CY[k]|0))*W+Math.max(0,Math.min(W-1,CX[k]|0));if(q==2&&dens[ci]&&dens[ci]<65)mix(c,[112,128,62],(65-dens[ci])/65);if(sand[ci]===2&&q){mix(c,[232,238,245],q<4||q>5?.92:.7);v=(t(U*7,V*7)-.5)*9}if(sand[ci]===1&&q>3){mix(c,[204,164,100],.82);v=Math.sin((U+V*.5)/4)*8}
+const ci=Math.max(0,Math.min(H-1,CY[k]|0))*W+Math.max(0,Math.min(W-1,CX[k]|0));if(q==2&&dens[ci]&&dens[ci]<65)mix(c,[112,128,62],(65-dens[ci])/65);if(sand[ci]===2&&q){mix(c,[232,238,245],q<4||q>5?.92:.7);v=(t(U*7,V*7)-.5)*9}if(sand[ci]===3&&q>3){mix(c,[66,118,58],.74);v+=(t(U*5,V*5)-.5)*14}if(sand[ci]===1&&q>3){mix(c,[204,164,100],.82);v=Math.sin((U+V*.5)/4)*8}
+ const wood=q==2&&!sand[ci]||sand[ci]===3&&q>3||q>3&&!sand[ci]&&mountainForest.has(ci)||q>0&&dens[ci]>0&&sand[ci]!==2;if(wood&&canopy(c,U,V,dens[ci]||(sand[ci]===3?82:q>3?55:80),q!==2,styles[kind[ci]-1]))v*=.25;
  if(l<.72&&q<4)mix(c,[214,194,142],Math.min(1,(.72-l)*6));
 if(k>=S*w+S&&k%w>=S){const o=k-S*w-S;if(Q[o])s=Math.max(.48,Math.min(1.45,1+(Z[k]-Z[o])*.95+(PH[k]-PH[o])*.55))}
  const p=PH[k];if(p>.08&&p<.82&&q!=4&&q!=5){mix(c,((V+(t(U*5,V)*5|0))%5<2)?[112,76,50]:[156,112,70],.85);if(PH[k-S*w-S]>p+.04)s*=.68}
@@ -214,13 +225,23 @@ const n=k*4;d[n]=c[0]*s+v;d[n+1]=c[1]*s+v;d[n+2]=c[2]*s+v+(s<1?(1-s)*22:0);d[n+3
 base.getContext('2d').putImageData(im,x0,y0);if(!heightView)decorate(x0,y0,w,hh)}
 let heightView=false;
 // Chi tiết địa hình: cỏ hoa, tán cây, cồn cát, đá
+// Rừng kiểu ảnh vệ tinh: tán liền nhau, đổ sáng từ tây bắc, tính theo từng điểm ảnh
+const hs=(x,y)=>{let h=Math.imul(x,374761393)^Math.imul(y,668265263);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
+const vn=(x,y)=>{const i=Math.floor(x),j=Math.floor(y);let a=x-i,b=y-j;a=a*a*(3-2*a);b=b*b*(3-2*b);const p=hs(i,j),q=hs(i+1,j),r=hs(i,j+1),t=hs(i+1,j+1);return p+(q-p)*a+(r-p+(p-q-r+t)*a)*b};
+const crown=(u,v)=>vn(u*.62,v*.62)*.65+vn(u*1.45+31,v*1.45+7)*.35;
+function canopy(c,u,v,d,high,st){const[, , f0,l0]=FOREST[st?.type]||FOREST.broad,n=parseInt((st?.col||FOREST.broad[1]).slice(1),16),base=[n>>16,n>>8&255,n&255];if(!high)for(let k=0;k<3;k++)c[k]+=([96,108,64][k]-c[k])*.8;
+if(vn(u*.13+5,v*.13+9)*.6+vn(u*.55,v*.55+40)*.4>d/100+.1)return false;
+const h=crown(u*f0,v*f0),lit=((h-crown(u*f0+.9,v*f0+.9))*105+(h-.5)*34)*l0,sp=vn(u*.045+70,v*.045),dry=vn(u*.11,v*.11+90),f=high?Math.max(.8,Math.min(1.12,(c[0]+c[1]+c[2])/330)):1;
+const col=base.map((b,k)=>b*(.78+sp*.44)+[12,5,0][k]*(dry-.5));if(st?.type==='autumn'){col[0]+=(dry-.5)*90;col[1]+=(sp-.5)*70}for(let k=0;k<3;k++)c[k]=(col[k]+lit*[.8,1,.55][k])*f;return true}
 function decorate(x0,y0,w,hh){const c=base.getContext('2d');c.save();c.beginPath();c.rect(x0,y0,w,hh);c.clip();
 const dot=(x,y,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()},line=(col,lw,pts)=>{c.strokeStyle=col;c.lineWidth=lw;c.beginPath();c.moveTo(pts[0],pts[1]);c.quadraticCurveTo(pts[2],pts[3],pts[4],pts[5]);c.stroke()};
 for(let y=Math.max(0,(y0/S|0)-2);y<Math.min(H,((y0+hh)/S|0)+2);y++)for(let x=Math.max(0,(x0/S|0)-2);x<Math.min(W,((x0+w)/S|0)+2);x++){const i=y*W+x,q=ter[i];if(!q)continue;
 let n=Math.imul(i+1,0x9e3779b1)>>>0;n^=n>>>15;n=Math.imul(n,0x85ebca6b)>>>0;const a=(n%97)/97,px=(x+a)*S,py=(y+(n>>>9)%89/89)*S,u=S;
-if(sand[i]===2||q==5&&dens[i]){if(n%100<dens[i]){const tri=(col,dy,w,h)=>{c.fillStyle=col;c.beginPath();c.moveTo(px,py+dy-h);c.lineTo(px+w,py+dy);c.lineTo(px-w,py+dy);c.fill()};dot(px+u*.25,py+u*.35,u*.4,'rgba(30,50,70,.3)');tri('#173f35',u*.45,u*.6,u*.85);tri(n&8?'#25594a':'#1f4d42',u*.05,u*.48,u*.8);tri('#cfe0e4',-u*.5,u*.14,u*.25)}continue}
+if(sand[i]===2||q==5&&dens[i]){if(n%100<dens[i]){const r=u*(.35+(n>>>7)%10/28);dot(px+r*.7,py+r*.7,r,'rgba(40,62,84,.32)');const tint=styles[kind[i]-1]?.col;dot(px,py,r,tint||(n&8?'#1d3a32':'#284a3d'));dot(px+r*.6,py-r*.2,r*.6,tint||'#213f35');dot(px-r*.3,py-r*.35,r*.35,'#8fa9a6')}continue}
+if(sand[i]===3&&q>3){continue}
+if(dens[i]&&q>2)continue;
 if(snow[i]||sand[i]===1&&q>3)continue;
-if(q==2&&(dens[i]?n%100<dens[i]:n%3)||(q==4||q==5||q==7)&&mountainForest.has(i)){dot(px+u*.3,py+u*.35,u*.55,'rgba(8,24,14,.45)');dot(px,py,u*.55,n&8?'#2f5a30':'#3d6b34');dot(px-u*.15,py-u*.18,u*.28,'#6d9448')}
+if(q==2&&(dens[i]?n%100<dens[i]:n%3)||(q==4||q==5||q==7)&&mountainForest.has(i)){{}}
 else if((q==1||q==7)&&n%11==0){line('#4f6b2c',u*.14,[px-u*.3,py,px-u*.1,py-u*.2,px,py-u*.55]);line('#a9bc62',u*.14,[px,py,px+u*.1,py-u*.3,px+u*.35,py-u*.4])}
 else if(q==1&&n%131==1)dot(px,py,u*.2,n&16?'#f3e27a':'#f1b8c4');
 else if(q==7&&n%37==1){dot(px+u*.2,py+u*.2,u*.34,'rgba(50,30,20,.45)');dot(px,py,u*.3,'#a79272')}
@@ -228,8 +249,8 @@ else if(q==3&&n%19==0)line('rgba(255,232,178,.7)',u*.22,[px-u,py+u*.3,px,py-u*.5
 else if(q==3&&n%211==1){line('#476b3a',u*.28,[px,py+u*.5,px,py,px,py-u*.6]);line('#476b3a',u*.2,[px-u*.4,py-u*.3,px-u*.4,py,px,py])}}
 c.restore()}
 const store=v=>{try{if(v){localStorage.setItem('bienai',JSON.stringify(v));return true}else return JSON.parse(localStorage.getItem('bienai'))||{}}catch(e){if(v)say('Trình duyệt không cho lưu.');return{}}};
-const extraData=()=>({roads:JSON.parse(JSON.stringify(roads)),sand:[...sand.keys()].filter(i=>sand[i]===1),snowy:[...sand.keys()].filter(i=>sand[i]===2),dens:[...dens.keys()].filter(i=>dens[i]).map(i=>[i,dens[i]]),borders:JSON.parse(JSON.stringify(borders)),places:places.map(p=>({...p}))});
-function loadExtra(d){sand=new Uint8Array(N);dens=new Uint8Array(N);for(const i of d?.sand||[])sand[i]=1;for(const i of d?.snowy||[])sand[i]=2;for(const[i,v]of d?.dens||[])dens[i]=v;borders=JSON.parse(JSON.stringify(d?.borders||[])).filter(b=>Array.isArray(b.pts));roads=JSON.parse(JSON.stringify(d?.roads||[])).filter(r=>Array.isArray(r.pts));places=(d?.places||[]).map(p=>({...p,name:String(p.name)}))}
+const extraData=()=>({styles:styles.map(s=>({...s})),kinds:[...kind.keys()].filter(i=>kind[i]).map(i=>[i,kind[i]]),roads:JSON.parse(JSON.stringify(roads)),sand:[...sand.keys()].filter(i=>sand[i]===1),snowy:[...sand.keys()].filter(i=>sand[i]===2),green:[...sand.keys()].filter(i=>sand[i]===3),dens:[...dens.keys()].filter(i=>dens[i]).map(i=>[i,dens[i]]),borders:JSON.parse(JSON.stringify(borders)),places:places.map(p=>({...p}))});
+function loadExtra(d){kind=new Uint8Array(N);for(const[i,v]of d?.kinds||[])kind[i]=v;styles=(d?.styles||[]).map(s=>({type:String(s.type),col:/^#[0-9a-f]{6}$/i.test(s.col)?s.col:FOREST.broad[1]}));sand=new Uint8Array(N);dens=new Uint8Array(N);for(const i of d?.sand||[])sand[i]=1;for(const i of d?.snowy||[])sand[i]=2;for(const i of d?.green||[])sand[i]=3;for(const[i,v]of d?.dens||[])dens[i]=v;borders=JSON.parse(JSON.stringify(d?.borders||[])).filter(b=>Array.isArray(b.pts));roads=JSON.parse(JSON.stringify(d?.roads||[])).filter(r=>Array.isArray(r.pts));places=(d?.places||[]).map(p=>({...p,name:String(p.name)}))}
 const copyMap=()=>({...extraData(),ter:ter.slice(),rivers:riverPaths.map(p=>p.slice()),forestMountains:[...mountainForest]});
 const snap=()=>{undo.push(copyMap());if(undo.length>20)undo.shift();redo=[]};
 const swap=(from,to,msg)=>{if(!from.length)return say(msg);to.push(copyMap());const v=from.pop();loadExtra(v);ter=v&&v.ter?Uint8Array.from(v.ter):Uint8Array.from(v);mountainForest=new Set((v&&Array.isArray(v.forestMountains)?v.forestMountains:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<N&&(ter[i]===4||ter[i]===5||ter[i]===7)));rebuildRiverMask(v&&v.rivers?v.rivers:[]);render()};
@@ -299,8 +320,17 @@ function chooseMapImport(){
 }
 function sparseMountainForest(i,lim=22){let h=(i+0x9e3779b9)|0;h=Math.imul(h^(h>>>16),0x21f0aaad);h=Math.imul(h^(h>>>15),0x735a2d97);h=(h^(h>>>15))>>>0;return h%100<lim}
 const high=q=>q===4||q===5||q===7;
-function paintTerrainCell(i){if(paint>=8){ter[i]=paint===8?1:7;sand[i]=2;dens[i]=0;mountainForest.delete(i);return}
-if(paint===2&&ter[i]&&(sand[i]===2||ter[i]===5||snow[i])){sand[i]=2;dens[i]=density;mountainForest.delete(i);return}
+const FOREST={broad:['Lá rộng','#2e4122',1,1],tropic:['Nhiệt đới','#1c4a24',.72,1.25],pine:['Thông (lá kim)','#1d3632',1.65,1.15],autumn:['Mùa thu','#8a5722',1,1],dry:['Rừng khô thưa','#6c6c36',1.25,.8],bloom:['Hoa anh đào','#ae7482',.95,.9]};
+let kind=new Uint8Array(N),styles=[],ftype='broad',fcol=FOREST.broad[1];
+function styleId(){let k=styles.findIndex(s=>s.type===ftype&&s.col===fcol);if(k<0){if(styles.length>=255)return 255;k=styles.push({type:ftype,col:fcol})-1}return k+1}
+const isWood=i=>ter[i]===2&&!sand[i]||mountainForest.has(i)||sand[i]===3||ter[i]>0&&dens[i]>0;
+function applyAll(){snap();const id=styleId();for(let i=0;i<N;i++)if(isWood(i)){kind[i]=id;dens[i]=density;mountainForest.delete(i)}render();say('Đã đổi kiểu và mật độ cho toàn bộ rừng.')}
+function paintTerrainCell(i){paintBase(i);kind[i]=paint===2?styleId():0}
+function paintBase(i){if(paint===2){const q=ter[i];if(sand[i]===2||q===5||snow[i]&&high(q))sand[i]=2;else if(!q||q===1&&!sand[i]){ter[i]=2;sand[i]=0}dens[i]=density;mountainForest.delete(i);return}
+if(paint===10){ter[i]=4;sand[i]=3;dens[i]=0;mountainForest.delete(i);return}
+if(paint===2&&sand[i]===3){dens[i]=density;mountainForest.add(i);if(!sparseMountainForest(i,density*.4))mountainForest.delete(i);return}
+if(paint===8||paint===9){ter[i]=paint===8?1:7;sand[i]=2;dens[i]=0;mountainForest.delete(i);return}
+if(paint===2&&ter[i]&&(sand[i]===2||ter[i]===5||snow[i]&&high(ter[i]))){sand[i]=2;dens[i]=density;mountainForest.delete(i);return}
 if(high(ter[i])&&(paint===3||paint===2)){mountainForest.delete(i);sand[i]=paint===3?1:0;dens[i]=paint===2?density:0;if(paint===2&&sparseMountainForest(i,density*.4))mountainForest.add(i);return}ter[i]=paint;sand[i]=0;dens[i]=paint===2?density:0;mountainForest.delete(i)}
 function fill(s){const old=ter[s],cover=sand[s];snap();const seen=new Uint8Array(N),q=[s];seen[s]=1;for(let k=0;k<q.length;k++){const i=q[k];for(const d of[-1,1,-W,W]){const j=i+d;if(j>=0&&j<N&&Math.abs(j%W-i%W)<2&&!seen[j]&&ter[j]===old&&sand[j]===cover){seen[j]=1;q.push(j)}}}q.forEach(paintTerrainCell);refreshRiverMask();render()}
 
@@ -311,26 +341,42 @@ const btn=(box,text,f,cls)=>el('button',{textContent:text,className:cls||'',oncl
 const pick=(box,label,opts,val,set)=>{const e=el('select',{},box);e.setAttribute('aria-label',label);for(const[v,n]of opts)e.add(new Option(label+': '+n,v));e.value=val;e.onchange=()=>set(e.value);return e};
 const wipe=v=>{snap();loadExtra();ter.fill(v);mountainForest.clear();riverPaths=[];riverDraft=null;refreshRiverMask();render()};
 const undoIt=()=>swap(undo,redo,'Không còn gì để hoàn tác.'),redoIt=()=>swap(redo,undo,'Không còn gì để làm lại.');
-function ui(){const t=$('tools'),x=$('extra'),a=$('acts'),sx=t.scrollLeft;t.innerHTML=x.innerHTML=a.innerHTML='';
-const tb=(icon,s,f,on)=>{const b=btn(t,'',f,on?'on':'');b.innerHTML=(icon[0]=='#'?`<i class="sw" style="background:${icon}"></i>`:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[icon]||'M5 5h14v14H5z'}"/></svg>`)+`<span>${s}</span>`};
-TN.forEach((s,i)=>tb('#'+COL[i].map(v=>v.toString(16).padStart(2,'0')).join(''),s,()=>{paint=i;if(!['fill','line','rect'].includes(tool))tool='paint'},tool!='pan'&&tool!='river'&&paint==i));
-for(const[i,n,col]of[[8,'Đồng bằng tuyết','#e4edf2'],[9,'Cao nguyên tuyết','#b9c8d6']])tb(col,n,()=>{paint=i;if(!['fill','line','rect'].includes(tool))tool='paint'},paint==i);
-for(const[k,n,ic]of[['paint','Cọ vẽ','atk'],['line','Đường thẳng'],['rect','Chữ nhật'],['smooth','Làm mượt'],['pick','Lấy mẫu'],['fill','Đổ màu'],['river','Vẽ sông'],['road','Vẽ đường'],['border','Biên giới'],['capital','Thủ đô'],['city','Thành phố'],['region','Tên vùng'],['erase','Xóa nhãn'],['pan','Kéo','pan']])tb(ic||'blank',n,()=>{tool=k;if(k=='river')say('Kéo từ núi đến biển để vẽ sông.')},tool==k);
-tb('dice','Rải thành phố',scatter);tb('blank','Nối đường',buildRoads);tb('blank',showRoads?'Ẩn đường':'Hiện đường',()=>showRoads=!showRoads);tb('blank','Xóa đường',()=>{if(!roads.length)return say('Chưa có đường nào.');snap();roads=[]});tb('undo','Hoàn tác',undoIt);tb('up','Làm lại',redoIt);
-if(tool==='border'){const c=el('input',{type:'color',value:bcol,oninput:e=>bcol=e.target.value},x);c.setAttribute('aria-label','Màu biên giới');pick(x,'Nét',[[1,'Đứt'],[0,'Liền']],bdash,v=>bdash=+v)}
-pick(x,'Tên ngẫu nhiên',[['vi','Tiếng Việt'],['en','English']],lang,v=>lang=v);btn(x,'Đổi tên tất cả',renameAll);
-if(paint===2){const l=el('label',{textContent:'Mật độ rừng'},x),o=el('output',{textContent:density+'%'},null);el('input',{type:'range',min:10,max:100,step:5,value:density,oninput:e=>{density=+e.target.value;o.textContent=density+'%'}},l);l.append(o)}
-const lb=el('label',{textContent:'Cỡ cọ'},x),o=el('output',{textContent:brush});el('input',{type:'range',min:1,max:40,value:brush,oninput:e=>o.textContent=brush=+e.target.value},lb);lb.append(o);
-pick(x,'Đầu cọ',[['round','Tròn'],['square','Vuông'],['spray','Phun rải']],shape,v=>shape=v);
-pick(x,'Đối xứng',[['none','Tắt'],['x','Trái – phải'],['y','Trên – dưới'],['xy','Bốn hướng']],mirror,v=>mirror=v);
-pick(x,'Chỉ vẽ lên',[[-1,'Mọi địa hình'],...TN.map((n,i)=>[i,n])],only,v=>only=+v);
-pick(x,'Lục địa',[[0,'Ngẫu nhiên'],[1,'1'],[2,'2'],[3,'3'],[4,'4'],[6,'6']],cfg.nb,v=>cfg.nb=+v);
-pick(x,'Núi',[[0,'Ít'],[1,'Vừa'],[2,'Nhiều']],cfg.mt,v=>cfg.mt=+v);
-btn(x,'Tạo ngẫu nhiên',()=>{snap();loadExtra();busy(gen)},'main');btn(x,'Trống',()=>wipe(1));btn(x,'Toàn biển',()=>wipe(0));
-el('input',{type:'text',placeholder:'Tên bản đồ',size:14,value:mapName,oninput:e=>mapName=e.target.value},x).setAttribute('aria-label','Tên bản đồ');
-btn(x,'Lưu',()=>{if(!mapName.trim())return say('Hãy nhập tên bản đồ.');const m=store();m[mapName=mapName.trim()]=packMap();if(store(m))say('Đã lưu bản đồ.')});
-const names=Object.keys(store());if(names.length){const s=pick(x,'Đã lưu',[['','chọn để mở'],...names.map(n=>[n,n])],names.includes(mapName)?mapName:'',loadMap);btn(x,'Xóa',()=>{const m=store();if(!s.value)return say('Chọn bản đồ cần xóa.');delete m[s.value];store(m)})}
-btn(a,heightView?'Xem tự nhiên':'Xem độ cao',()=>{heightView=!heightView;busy(render)});btn(a,'Nhập JSON',chooseMapImport);btn(a,'Xuất JSON',exportMap);btn(a,'Vừa màn hình',fit);btn(a,'Cỡ nhãn',openSizes);btn(a,'Tải ảnh',openExport,'main');
+const LAND=['paint','line','rect','smooth','pick','fill','river'],MARK=['country','region','capital','city','road','border'];
+const HINT={paint:'Kéo để tô địa hình.',line:'Kéo từ điểm đầu đến điểm cuối.',rect:'Kéo để tạo khung chữ nhật.',smooth:'Kéo để làm mượt địa hình.',pick:'Nhấn lên bản đồ để lấy mẫu.',fill:'Nhấn để đổ màu cả vùng liền nhau.',river:'Kéo từ núi đến biển.',country:'Nhấn chỗ trống để đặt, nhấn tên để sửa, xoay, uốn cong.',region:'Nhấn chỗ trống để đặt, nhấn tên để sửa, xoay, uốn cong.',capital:'Nhấn để đặt, nhấn vào chấm để sửa, kéo để dời.',city:'Nhấn để đặt, nhấn vào chấm để sửa, kéo để dời.',road:'Kéo để vẽ đường bằng tay.',border:'Kéo để vẽ biên giới.',erase:'Nhấn đúng đối tượng được khoanh đỏ để xóa riêng nó.',pan:'Kéo để di chuyển, cuộn hoặc chụm để thu phóng.'};
+let opts=false;
+function ui(){const t=$('tools'),x=$('extra'),a=$('acts'),n=$('tabs'),sx=t.scrollLeft;t.innerHTML=x.innerHTML=a.innerHTML=n.innerHTML='';
+if(LAND.includes(tool))tab='land';else if(MARK.includes(tool))tab='mark';else if(tool==='erase')tab='erase';
+const tb=(icon,label,f,on)=>{const b=btn(t,'',f,on?'on':'');b.innerHTML=(icon[0]=='#'?`<i class="sw" style="background:${icon}"></i>`:ICON[icon]?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[icon]}"/></svg>`:`<i class="gl">${icon}</i>`)+`<span>${label}</span>`};
+const use=k=>()=>{tool=k},lbl=(k,icon,name)=>tb(icon,name,use(k),tool===k);
+for(const[k,name,first]of[['land','Địa hình','paint'],['mark','Tên & đường','city'],['erase','Xóa','erase'],['map','Bản đồ','pan']])btn(n,name,()=>{tab=k;tool=first},tab===k?'on':'');
+btn(a,'↶ Hoàn tác',undoIt);btn(a,'↷ Làm lại',redoIt);btn(a,'✋ Kéo',use('pan'),tool==='pan'?'on':'');btn(a,'Vừa màn hình',fit);btn(a,'Tải ảnh',openExport,'main');
+if(HINT[tool])el('small',{textContent:HINT[tool],className:'hint'},x);
+const group=()=>el('div',{className:'grp'},x);
+if(tab==='land'){
+TN.forEach((name,i)=>tb('#'+COL[i].map(v=>v.toString(16).padStart(2,'0')).join(''),name,()=>{paint=i;if(!['fill','line','rect'].includes(tool))tool='paint'},paint===i));
+for(const[i,name,col]of[[8,'Đồng bằng tuyết','#e4edf2'],[9,'Cao nguyên tuyết','#b9c8d6'],[10,'Núi xanh','#4a7a3c']])tb(col,name,()=>{paint=i;if(!['fill','line','rect'].includes(tool))tool='paint'},paint===i);
+const g1=group();const bar=el('div',{className:'grp bar'},null);x.insertBefore(bar,g1);
+for(const[k,name]of[['paint','🖌 Cọ vẽ'],['line','╱ Đường thẳng'],['rect','▭ Chữ nhật'],['fill','🪣 Đổ màu'],['smooth','≈ Làm mượt'],['pick','💧 Lấy mẫu'],['river','〰 Vẽ sông']])btn(bar,name,use(k),'tool'+(tool===k?' on':''));
+const slider=(label,min,max,step,val,set)=>{const l=el('label',{textContent:label},g1),o=el('output',{textContent:val},null);el('input',{type:'range',min,max,step,value:val,oninput:e=>{set(+e.target.value);o.textContent=e.target.value}},l);l.append(o)};
+if(['paint','line','smooth'].includes(tool)){slider('Cỡ cọ',1,40,1,brush,v=>brush=v);pick(g1,'Đầu cọ',[['round','Tròn'],['square','Vuông'],['spray','Phun rải']],shape,v=>shape=v)}
+if(paint===2){const fb=el('div',{className:'grp bar'},null);x.insertBefore(fb,g1);pick(fb,'Loại rừng',Object.entries(FOREST).map(([k,v])=>[k,v[0]]),ftype,v=>{ftype=v;fcol=FOREST[v][1];ui()});
+el('input',{type:'color',value:fcol,title:'Màu rừng',oninput:e=>fcol=e.target.value},fb).setAttribute('aria-label','Màu rừng');const dl=el('label',{textContent:'Mật độ',className:'dens'},fb),out=el('output',{textContent:density+'%'},null);el('input',{type:'range',min:10,max:100,step:5,value:density,oninput:e=>{density=+e.target.value;out.textContent=density+'%'}},dl);dl.append(out);btn(fb,'Áp dụng cho mọi rừng',applyAll)}
+pick(g1,'Đối xứng',[['none','Tắt'],['x','Trái – phải'],['y','Trên – dưới'],['xy','Bốn hướng']],mirror,v=>mirror=v);
+pick(g1,'Chỉ vẽ lên',[[-1,'Mọi địa hình'],...TN.map((v,i)=>[i,v])],only,v=>only=+v)}
+if(tab==='mark'){lbl('country','⚑','Quốc gia');lbl('region','A','Tên vùng');lbl('capital','★','Thủ đô');lbl('city','●','Thành phố');lbl('road','═','Vẽ đường');lbl('border','┄','Biên giới');
+const g1=group();if(tool==='border'){const c=el('input',{type:'color',value:bcol,oninput:e=>bcol=e.target.value},g1);c.setAttribute('aria-label','Màu biên giới');pick(g1,'Nét',[[1,'Đứt'],[0,'Liền']],bdash,v=>bdash=+v)}
+pick(g1,'Kiểu chữ',FONTS,font,setFont);pick(g1,'Ngôn ngữ tên',[['vi','Tiếng Việt'],['en','English']],lang,v=>lang=v);btn(g1,'Đổi tên tất cả',renameAll);btn(g1,'Rải thành phố',scatter);btn(g1,'Nối đường',buildRoads);btn(g1,showRoads?'Ẩn đường':'Hiện đường',()=>showRoads=!showRoads);btn(g1,'Cỡ nhãn',openSizes)}
+if(tab==='erase'){const icons={all:'✕',capital:'★',city:'●',region:'A',country:'⚑',road:'═',border:'┄'};
+for(const[k,name]of Object.entries(KINDS))tb(icons[k],name,()=>{only2=k;tool='erase'},only2===k);
+if(only2!=='all')btn(el('div',{className:'grp bar'},x),'Xóa tất cả: '+KINDS[only2],removeAll)}
+if(tab==='map'){const g1=group();pick(g1,'Lục địa',[[0,'Ngẫu nhiên'],[1,'1'],[2,'2'],[3,'3'],[4,'4'],[6,'6']],cfg.nb,v=>cfg.nb=+v);pick(g1,'Núi',[[0,'Ít'],[1,'Vừa'],[2,'Nhiều']],cfg.mt,v=>cfg.mt=+v);
+btn(g1,'Tạo ngẫu nhiên',()=>{snap();loadExtra();busy(gen)},'main');btn(g1,'Trống',()=>wipe(1));btn(g1,'Toàn biển',()=>wipe(0));btn(g1,heightView?'Xem tự nhiên':'Xem độ cao',()=>{heightView=!heightView;busy(render)});
+const g2=group();el('input',{type:'text',placeholder:'Tên bản đồ',size:14,value:mapName,oninput:e=>mapName=e.target.value},g2).setAttribute('aria-label','Tên bản đồ');
+btn(g2,'Lưu',()=>{if(!mapName.trim())return say('Hãy nhập tên bản đồ.');const m=store();m[mapName=mapName.trim()]=packMap();if(store(m))say('Đã lưu bản đồ.')});
+const names=Object.keys(store());if(names.length){const sel=pick(g2,'Đã lưu',[['','chọn để mở'],...names.map(v=>[v,v])],names.includes(mapName)?mapName:'',loadMap);btn(g2,'Xóa bản lưu',()=>{const m=store();if(!sel.value)return say('Chọn bản lưu cần xóa.');delete m[sel.value];store(m)})}
+btn(g2,'Nhập JSON',chooseMapImport);btn(g2,'Xuất JSON',exportMap)}
+x.classList.toggle('open',opts||tab==='map');x.hidden=!x.classList.contains('open')&&!x.querySelector('.bar');
+if(tab!=='map')btn(n,'⚙ Tùy chọn',()=>opts=!opts,opts?'on':'');
 t.scrollLeft=sx}
 const busy=f=>{say('Đang dựng bản đồ…');setTimeout(()=>{f();say('Xong.')},30)};
 const opt={s:4,type:'png',area:'all',title:true,labels:true,grid:false};
@@ -348,7 +394,7 @@ try{S=k;base.width=W*S;base.height=H*S;render();
 out.width=Math.round((x1-x0)*k);out.height=Math.round((y1-y0)*k);const c=out.getContext('2d');
 c.scale(k,k);c.translate(-x0,-y0);c.drawImage(base,0,0,W,H);z=3.5;drawRivers(c);if(opt.labels)overlay(c);
 if(opt.grid){c.strokeStyle='#ffffff38';c.lineWidth=.35;c.beginPath();for(let x=0;x<=W;x+=50){c.moveTo(x,0);c.lineTo(x,H)}for(let y=0;y<=H;y+=50){c.moveTo(0,y);c.lineTo(W,y)}c.stroke()}
-if(opt.title&&mapName.trim()){c.setTransform(1,0,0,1,0,0);const f=Math.max(14,out.width/40);c.font=`700 ${f}px Georgia,serif`;c.textAlign='center';c.textBaseline='top';c.lineJoin='round';c.lineWidth=f/5;c.strokeStyle='#0b1822';c.fillStyle='#e8c252';c.strokeText(mapName,out.width/2,f/2);c.fillText(mapName,out.width/2,f/2)}
+if(opt.title&&mapName.trim()){c.setTransform(1,0,0,1,0,0);const f=Math.max(14,out.width/40);c.font=`700 ${f}px ${font}`;c.textAlign='center';c.textBaseline='top';c.lineJoin='round';c.lineWidth=f/5;c.strokeStyle='#0b1822';c.fillStyle='#e8c252';c.strokeText(mapName,out.width/2,f/2);c.fillText(mapName,out.width/2,f/2)}
 out.toBlob(b=>{if(!b)return say('Thiết bị không đủ bộ nhớ, hãy chọn độ phân giải thấp hơn.');const u=URL.createObjectURL(b),a=el('a',{href:u,download:(mapName.trim()||'ban-do').replace(/[\\/:*?"<>|]+/g,'-')+(opt.type=='png'?'.png':'.jpg')},document.body);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)},'image/'+opt.type,.92)}
 catch(e){say('Không xuất được ảnh, hãy chọn độ phân giải thấp hơn.')}
 finally{S=2;z=old;base.width=W*S;base.height=H*S;render()}}
@@ -363,7 +409,7 @@ function repaint(x0,y0,x1,y1){refreshRiverMask();if(mirror==='none')render([x0-b
 function dab(x,y){const l=drag?.last||[x,y];for(const[X,Y]of linePoints(l[0],l[1],x,y,Math.max(1,brush/2)))stamp(X,Y);if(drag)drag.last=[x,y];repaint(Math.min(x,l[0]),Math.min(y,l[1]),Math.max(x,l[0]),Math.max(y,l[1]))}
 function applyShape(){const{a,b}=drag,x0=Math.min(a.x,b.x),y0=Math.min(a.y,b.y),x1=Math.max(a.x,b.x),y1=Math.max(a.y,b.y);snap();if(drag.shape==='rect'){for(let y=Math.max(0,y0);y<=Math.min(H-1,y1);y++)for(let x=Math.max(0,x0);x<=Math.min(W-1,x1);x++)putCell(x,y)}else for(const[x,y]of linePoints(a.x,a.y,b.x,b.y,1))stamp(x,y);repaint(x0,y0,x1,y1)}
 
-function draw(){g.fillStyle='#132b3a';g.fillRect(0,0,cv.width,cv.height);g.save();g.translate(ox,oy);g.scale(z,z);g.drawImage(base,0,0,W,H);drawRivers(g,drag?.river?riverDraft:null);overlay(g);
+function draw(){g.fillStyle='#132b3a';g.fillRect(0,0,cv.width,cv.height);g.save();g.translate(ox,oy);g.scale(z,z);g.drawImage(base,0,0,W,H);drawRivers(g,drag?.river?riverDraft:null);overlay(g);markTarget(g);
 if(tool!=='pan'){g.strokeStyle='#fff';g.lineWidth=1.5/z;g.beginPath();
 if(drag?.shape){const{a,b}=drag;if(drag.shape==='rect')g.rect(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(b.x-a.x)+1,Math.abs(b.y-a.y)+1);else{g.moveTo(a.x+.5,a.y+.5);g.lineTo(b.x+.5,b.y+.5)}}
 else if(hover&&['paint','smooth','line'].includes(tool)){if(shape==='square')g.rect(hover.x-brush,hover.y-brush,brush*2+1,brush*2+1);else g.arc(hover.x+.5,hover.y+.5,brush+.5,0,7)}
@@ -372,10 +418,11 @@ const any=a=>a[R()*a.length|0];
 let lang='vi',roads=[],showRoads=true;
 function newName(type,x,y){const en=lang==='en',q=ter[y*W+x],c=sand[y*W+x],kind=c===1?3:c===2?8:q;
 const n=en?any(['Ash','Raven','Oak','Stone','Silver','Frost','Wolf','Gold','Iron','River','North','West','Eagle','Red','White','Thorn'])+any(['ford','haven','brook','vale','wick','gate','moor','crest','fall','port','stead','holm','bury','watch']):any(['Vân','Lạc','Thanh','Bạch','Kim','Phong','Hải','Long','An','Thái','Ngọc','Linh','Bình','Đông','Tây','Hoa','Thiên','Nam'])+' '+any(['Sơn','Châu','Hà','Giang','Thành','Dương','Khê','Lâm','Hưng','Ninh','Yên','Phủ','Quan','Môn','Đô']);
+if(type==='country')return en?any(['Kingdom of ','Empire of ','Republic of '])+n:any(['Vương quốc ','Đế quốc ','Cộng hòa '])+n;
 if(type!=='region')return n;return en?n+' '+['Sea','Plains','Forest','Desert','Mountains','Peaks','Valley','Highlands','Tundra'][kind]:['Biển','Đồng bằng','Rừng','Sa mạc','Dãy núi','Dãy núi tuyết','Thung lũng','Cao nguyên','Băng nguyên'][kind]+' '+n}
 function renameAll(){if(!places.length)return say('Chưa có địa điểm nào.');snap();for(const p of places)p.name=newName(p.type,p.x,p.y)}
 // Nối đường: Dijkstra trên lưới 3×3 ô, mạng lưới mọc dần từ thủ đô
-function buildRoads(){const towns=places.filter(p=>p.type!=='region').sort((a,b)=>(b.type==='capital')-(a.type==='capital'));if(towns.length<2)return say('Cần ít nhất 2 thành phố hoặc thủ đô.');
+function buildRoads(){const towns=places.filter(p=>!isArea(p.type)).sort((a,b)=>(b.type==='capital')-(a.type==='capital'));if(towns.length<2)return say('Cần ít nhất 2 thành phố hoặc thủ đô.');
 const G=3,GW=Math.ceil(W/G),GH=Math.ceil(H/G),M=GW*GH,cost=new Float32Array(M),cx=k=>Math.min(W-1,k%GW*G+1),cy=k=>Math.min(H-1,(k/GW|0)*G+1);
 for(let k=0;k<M;k++){const x=cx(k),y=cy(k),i=y*W+x,q=ter[i];if(!q)continue;let v=sand[i]===1?2:[0,1,2.5,2,9,30,1.2,2.2][q]+(sand[i]===2?1:0),river=0,coast=0;
 for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){if(inb(x+a,y+b)&&riverMask[i+b*W+a])river=1;if(inb(x+a*4,y+b*4)&&!ter[i+b*4*W+a*4])coast=1}cost[k]=v+river*5+coast*1.5}
@@ -390,34 +437,48 @@ let pts=path.map(k=>[cx(k),cy(k)]);pts[pts.length-1]=[town.x,town.y];const first
 for(let t=0;t<2;t++)pts=pts.map((q,i)=>!i||i===pts.length-1?q:[(pts[i-1][0]+q[0]*2+pts[i+1][0])/4,(pts[i-1][1]+q[1]*2+pts[i+1][1])/4]);
 path.forEach(k=>net.add(k));made.push({pts})}
 snap();roads=made;showRoads=true;say('Đã nối '+made.length+' tuyến đường.'+(lost?' '+lost+' địa điểm không tới được bằng đường bộ.':''))}
+const isArea=t=>t==='region'||t==='country';
 const addPlace=(type,x,y)=>places.push({type,x,y,name:newName(type,x,y)});
 function scatter(){snap();const had=places.some(p=>p.type==='capital');let made=0;for(let k=0;k<5000&&made<10;k++){const x=20+R()*(W-40)|0,y=20+R()*(H-40)|0;if(![1,7].includes(ter[y*W+x])||places.some(p=>dist(x,y,p.x,p.y)<60))continue;addPlace(!had&&!made?'capital':'city',x,y);made++}say(made?'Đã rải '+made+' địa điểm. Chọn công cụ Thành phố rồi nhấn vào chấm để đổi tên.':'Không còn chỗ trống trên đất liền.')}
-const sz={road:1,border:1,capital:1,city:1,region:1};try{Object.assign(sz,JSON.parse(localStorage.getItem('bienai-size'))||{})}catch(e){}
+const sz={country:1,road:1,border:1,capital:1,city:1,region:1};try{Object.assign(sz,JSON.parse(localStorage.getItem('bienai-size'))||{})}catch(e){}
 const uScale=()=>Math.min(.7,2.2/z);
 function openSizes(){const m=$('modal'),c=m.firstElementChild;m.hidden=false;m.className='low';c.innerHTML='<h2>Cỡ nhãn</h2>';
-for(const[k,n]of[['road','Đường'],['border','Biên giới'],['capital','Thủ đô'],['city','Thành phố'],['region','Tên vùng']]){const l=el('label',{textContent:n,className:'row'},c),o=el('output',{textContent:Math.round(sz[k]*100)+'%'},null);el('input',{type:'range',min:20,max:200,step:5,value:sz[k]*100,oninput:e=>{sz[k]=e.target.value/100;o.textContent=e.target.value+'%';try{localStorage.setItem('bienai-size',JSON.stringify(sz))}catch(x){}}},l);l.append(o)}
+for(const[k,n]of[['road','Đường'],['border','Biên giới'],['capital','Thủ đô'],['city','Thành phố'],['region','Tên vùng'],['country','Tên quốc gia']]){const l=el('label',{textContent:n,className:'row'},c),o=el('output',{textContent:Math.round(sz[k]*100)+'%'},null);el('input',{type:'range',min:20,max:200,step:5,value:sz[k]*100,oninput:e=>{sz[k]=e.target.value/100;o.textContent=e.target.value+'%';try{localStorage.setItem('bienai-size',JSON.stringify(sz))}catch(x){}}},l);l.append(o)}
 el('button',{textContent:'Xong',className:'main',onclick:()=>m.hidden=true},el('div',{className:'row'},c))}
-function arcText(c,t,curve,px,lw){c.font=`italic 600 ${px}px Georgia,serif`;c.lineWidth=lw;c.strokeStyle='#0b1822cc';c.fillStyle='#f4ead0';
+const FONTS=[['Georgia, serif','Cổ điển'],['"Playfair Display", serif','Sang trọng'],['Lora, serif','Sách cổ'],['Montserrat, sans-serif','Hiện đại'],['Oswald, sans-serif','Cao, đậm'],['"Dancing Script", cursive','Thư pháp bay'],['Charm, cursive','Bút lông'],['"Patrick Hand", cursive','Viết tay']];
+let font=FONTS[0][0];try{font=localStorage.getItem('bienai-font')||font}catch(e){}
+const loadFont=f=>{try{for(const w of['600','700','italic 600'])document.fonts.load(`${w} 20px ${f}`,'Ấệữđ Aa').catch(()=>{})}catch(e){}};
+function setFont(v){font=v;loadFont(v);try{localStorage.setItem('bienai-font',v)}catch(e){}}
+function arcText(c,t,curve,px,lw,style='italic 600',col='#f4ead0',fam=font){c.font=`${style} ${px}px ${fam}`;c.lineWidth=lw;c.strokeStyle='#0b1822cc';c.fillStyle=col;
 const chars=Array.from(t.normalize('NFC')),w=chars.map(ch=>c.measureText(ch).width),L=w.reduce((a,b)=>a+b,0),r=L/(curve/100*Math.PI);
 for(const paintIt of['strokeText','fillText']){let at=-L/2;chars.forEach((ch,i)=>{const a=(at+w[i]/2)/r;at+=w[i];c.save();c.translate(r*Math.sin(a),r*(1-Math.cos(a)));c.rotate(a);c[paintIt](ch,0,0);c.restore()})}}
 function overlay(c){const u=uScale();c.save();c.lineCap=c.lineJoin='round';
 if(showRoads)for(const r of roads){const path=()=>{c.beginPath();r.pts.forEach((p,i)=>i?c.lineTo(p[0]+.5,p[1]+.5):c.moveTo(p[0]+.5,p[1]+.5));c.stroke()};c.setLineDash([]);c.strokeStyle='#3b2a18';c.lineWidth=3.6*u*sz.road;path();c.strokeStyle='#e0c58c';c.lineWidth=1.8*u*sz.road;path()}
 for(const b of borders){const path=()=>{c.beginPath();b.pts.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.stroke()};c.setLineDash([]);c.globalAlpha=.3;c.strokeStyle=b.col;c.lineWidth=7*u*sz.border;path();c.globalAlpha=1;c.setLineDash(b.dash?[6*u*sz.border,4*u*sz.border]:[]);c.lineWidth=2*u*sz.border;path()}
 c.setLineDash([]);c.textAlign='center';c.textBaseline='middle';
-const text=(t,x,y,px,col,style,k)=>{c.font=`${style} ${px*u*k}px Georgia,serif`;c.lineWidth=3*u*k;c.strokeStyle='#0b1822cc';c.strokeText(t,x,y);c.fillStyle=col;c.fillText(t,x,y)};
-for(const p of places){const x=p.x+.5,y=p.y+.5,k=sz[p.type];if(p.type==='region'){c.save();c.translate(x,y);c.rotate((p.angle||0)*Math.PI/180);p.curve?arcText(c,p.name,p.curve,15*u*k,3*u*k):text(p.name,0,0,15,'#f4ead0','italic 600',k);c.restore();continue}const cap=p.type==='capital',d=u*k;c.fillStyle=cap?'#e8c252':'#fff';c.strokeStyle='#17222b';c.lineWidth=1.5*d;c.beginPath();c.arc(x,y,(cap?6:3.8)*d,0,7);c.fill();c.stroke();if(cap){c.fillStyle='#8c1d18';c.beginPath();c.arc(x,y,2.5*d,0,7);c.fill()}text(p.name,x,y+(cap?15:11)*d,cap?14:11,cap?'#ffe08a':'#fff',cap?'700':'600',k)}
+const text=(t,x,y,px,col,style,k,fam=font)=>{c.font=`${style} ${px*u*k}px ${fam}`;c.lineWidth=3*u*k;c.strokeStyle='#0b1822cc';c.strokeText(t,x,y);c.fillStyle=col;c.fillText(t,x,y)};
+for(const p of places){const x=p.x+.5,y=p.y+.5,k=sz[p.type];if(p.type==='country'){const name=p.name.toLocaleUpperCase('vi');c.save();c.translate(x,y);c.rotate((p.angle||0)*Math.PI/180);p.curve?arcText(c,name,p.curve,24*u*k,4*u*k,'700','#ffd9a0',p.font||font):text(name,0,0,24,'#ffd9a0','700',k,p.font||font);c.restore();continue}
+if(p.type==='region'){c.save();c.translate(x,y);c.rotate((p.angle||0)*Math.PI/180);p.curve?arcText(c,p.name,p.curve,15*u*k,3*u*k,'italic 600','#f4ead0',p.font||font):text(p.name,0,0,15,'#f4ead0','italic 600',k,p.font||font);c.restore();continue}const cap=p.type==='capital',d=u*k;c.fillStyle=cap?'#e8c252':'#fff';c.strokeStyle='#17222b';c.lineWidth=1.5*d;c.beginPath();c.arc(x,y,(cap?6:3.8)*d,0,7);c.fill();c.stroke();if(cap){c.fillStyle='#8c1d18';c.beginPath();c.arc(x,y,2.5*d,0,7);c.fill()}text(p.name,x,y+(cap?15:11)*d,cap?14:11,cap?'#ffe08a':'#fff',cap?'700':'600',k,p.font||font)}
 c.restore()}
-const hitPlace=p=>[...places].reverse().find(q=>dist(p.x,p.y,q.x,q.y)<Math.max(10/z,(q.type==='region'?22:9)*uScale()*sz[q.type]));
+const hitPlace=(p,ok=()=>true)=>[...places].reverse().find(q=>ok(q)&&dist(p.x,p.y,q.x,q.y)<Math.max(10/z,(isArea(q.type)?24:9)*uScale()*sz[q.type]));
 function rename(q){const m=$('modal'),c=m.firstElementChild;m.hidden=false;m.className='low';c.innerHTML='<h2>Đổi tên</h2>';const r=()=>el('div',{className:'row'},c),i=el('input',{type:'text',value:q.name},r());i.setAttribute('aria-label','Tên');i.style.width='100%';
-if(q.type==='region'){let saved=false;for(const[key,n,min,max,unit]of[['angle','Xoay',0,360,'°'],['curve','Độ cong',-100,100,'%']]){const l=el('label',{textContent:n,className:'row'},c),o=el('output',{textContent:(q[key]||0)+unit},null);el('input',{type:'range',min,max,step:1,value:q[key]||0,oninput:e=>{if(!saved){snap();saved=true}q=places.find(p=>p.x===q.x&&p.y===q.y&&p.type===q.type)||q;q[key]=+e.target.value;o.textContent=q[key]+unit}},l);l.append(o)}}
+if(isArea(q.type)){let saved=false;for(const[key,n,min,max,unit]of[['angle','Xoay',0,360,'°'],['curve','Độ cong',-100,100,'%']]){const l=el('label',{textContent:n,className:'row'},c),o=el('output',{textContent:(q[key]||0)+unit},null);el('input',{type:'range',min,max,step:1,value:q[key]||0,oninput:e=>{if(!saved){snap();saved=true}q=places.find(p=>p.x===q.x&&p.y===q.y&&p.type===q.type)||q;q[key]=+e.target.value;o.textContent=q[key]+unit}},l);l.append(o)}}
+const fs=pick(el('div',{className:'row'},c),'Kiểu chữ',[['','Theo bản đồ'],...FONTS],q.font||'',v=>{snap();q=places.find(p=>p.x===q.x&&p.y===q.y&&p.type===q.type)||q;if(v){q.font=v;loadFont(v)}else delete q.font});
 const done=()=>{m.hidden=true},save=()=>{const v=i.value.trim();if(v&&v!==q.name){snap();q.name=v}done()};i.onkeydown=e=>{if(e.key==='Enter')save()};const b=r();
 el('button',{textContent:'Lưu tên',className:'main',onclick:save},b);el('button',{textContent:'Tên khác',onclick:()=>i.value=newName(q.type,q.x,q.y)},b);el('button',{textContent:'Xóa',onclick:()=>{snap();places.splice(places.indexOf(q),1);done()}},b);el('button',{textContent:'Đóng',onclick:done},b)}
+const KINDS={all:'Mọi loại',capital:'Thủ đô',city:'Thành phố',region:'Tên vùng',country:'Tên quốc gia',road:'Đường',border:'Biên giới'};
+let only2='all',tab='land';
+const segDist=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p.x-a[0])*dx+(p.y-a[1])*dy)/(dx*dx+dy*dy||1)));return dist(p.x,p.y,a[0]+t*dx,a[1]+t*dy)};
+function target(p){const want=k=>only2==='all'||only2===k,q=hitPlace(p,q=>want(q.type));if(q)return{list:places,item:q,label:KINDS[q.type].toLowerCase()+' “'+q.name+'”'};
+let best=null,d=Math.max(5,9/z);for(const[k,list]of[['border',borders],['road',showRoads?roads:[]]])if(want(k))for(const item of list)item.pts.forEach((a,i)=>{const e=segDist(p,a,item.pts[i+1]||a);if(e<d){d=e;best={list,item,label:k==='road'?'một tuyến đường':'một đường biên giới'}}});return best}
+function markTarget(c){if(tool!=='erase'||!hover)return;const t=target(hover);if(!t)return;c.save();c.strokeStyle='#ff3b30';c.lineWidth=3/z;c.setLineDash([6/z,3/z]);c.beginPath();if(t.item.pts)t.item.pts.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));else c.arc(t.item.x+.5,t.item.y+.5,Math.max(12/z,isArea(t.item.type)?18:6),0,7);c.stroke();c.restore()}
+function removeAll(){const k=only2;if(k==='all')return;const n=k==='road'?roads.length:k==='border'?borders.length:places.filter(p=>p.type===k).length;if(!n)return say('Không có '+KINDS[k].toLowerCase()+' nào.');snap();if(k==='road')roads=[];else if(k==='border')borders=[];else places=places.filter(p=>p.type!==k);say('Đã xóa '+n+' mục. Bấm Hoàn tác nếu nhầm.')}
 function press(p){const ok=inb(p.x,p.y),i=p.y*W+p.x;
-if(['capital','city','region'].includes(tool)){const q=hitPlace(p);if(q)drag={place:q,from:p,moved:false};else if(ok){snap();addPlace(tool,p.x,p.y)}return}
-if(tool==='erase'){const q=hitPlace(p),b=borders.findIndex(b=>b.pts.some(([x,y])=>dist(x,y,p.x,p.y)<8*Math.max(1,2/z)));if(q){snap();places.splice(places.indexOf(q),1)}else if(b>=0){snap();borders.splice(b,1)}else if(showRoads){const r=roads.findIndex(r=>r.pts.some(([x,y])=>dist(x,y,p.x,p.y)<6*Math.max(1,2/z)));if(r>=0){snap();roads.splice(r,1)}}return}
+if(['capital','city','region','country'].includes(tool)){const q=hitPlace(p,t=>isArea(t.type)===isArea(tool));if(q)drag={place:q,from:p,moved:false};else if(ok){snap();addPlace(tool,p.x,p.y)}return}
+if(tool==='erase'){const t=target(p);if(t){snap();t.list.splice(t.list.indexOf(t.item),1);say('Đã xóa '+t.label+'. Bấm Hoàn tác nếu nhầm.')}return}
 if(tool==='road'){if(ok){snap();showRoads=true;const line={pts:[[p.x,p.y]]};roads.push(line);drag={border:line,road:1}}return}
 if(tool==='border'){if(ok){snap();const line={pts:[[p.x,p.y]],col:bcol,dash:bdash};borders.push(line);drag={border:line}}return}
-if(tool==='river'){if(!ok)return;snap();riverDraft=[i];drag={river:1}}else if(tool==='fill'){if(ok)fill(i)}else if(tool==='pick'){if(ok){paint=sand[i]===2&&(ter[i]===1||ter[i]===7)?(ter[i]===1?8:9):ter[i];tool='paint';ui()}}else if(tool==='line'||tool==='rect')drag={shape:tool,a:p,b:p};else{snap();drag={paint:1};dab(p.x,p.y)}}
+if(tool==='river'){if(!ok)return;snap();riverDraft=[i];drag={river:1}}else if(tool==='fill'){if(ok)fill(i)}else if(tool==='pick'){if(ok){paint=sand[i]===3&&ter[i]===4?10:sand[i]===2&&(ter[i]===1||ter[i]===7)?(ter[i]===1?8:9):ter[i];tool='paint';ui()}}else if(tool==='line'||tool==='rect')drag={shape:tool,a:p,b:p};else{snap();drag={paint:1};dab(p.x,p.y)}}
 const move=e=>{if(!drag)return;const p=pos(e);if(drag.pan){ox+=p.px-drag.px;oy+=p.py-drag.py;drag.px=p.px;drag.py=p.py}else if(drag.border){const a=drag.border.pts.at(-1);if(inb(p.x,p.y)&&dist(p.x,p.y,...a)>2)drag.border.pts.push([p.x,p.y])}else if(drag.place){if(!drag.moved&&dist(p.x,p.y,drag.from.x,drag.from.y)*z<6)return;if(!drag.moved){snap();drag.moved=true}if(inb(p.x,p.y)){drag.place.x=p.x;drag.place.y=p.y}}else if(drag.paint)dab(p.x,p.y);else if(drag.river)appendRiverSegment(riverDraft,p.x,p.y);else if(drag.shape)drag.b=p};
 function release(){if(drag?.border&&drag.border.pts.length<2){(drag.road?roads:borders).pop();undo.pop()}if(drag?.place&&!drag.moved)rename(drag.place);if(drag?.river){if(riverDraft?.length>1){const bad=riverPathProblem(riverDraft);if(bad){say(bad);undo.pop()}else{riverPaths.push(riverDraft);refreshRiverMask()}}else undo.pop();riverDraft=null}drag=null}
 const pts=new Map();
@@ -430,5 +491,7 @@ cv.onwheel=e=>{e.preventDefault();const p=pos(e);zoomAt(p.px,p.py,e.deltaY<0?1.1
 addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;const k=e.key.toLowerCase();if((e.ctrlKey||e.metaKey)&&(k==='z'||k==='y')){e.preventDefault();k==='y'||e.shiftKey?redoIt():undoIt()}else if(k==='['||k===']'){brush=Math.max(1,Math.min(40,brush+(k===']'?1:-1)));ui()}else if(/^[1-8]$/.test(k)){paint=+k-1;tool='paint';ui()}else if(k==='escape')$('modal').hidden=true});
 ['+','−'].forEach((s,k)=>el('button',{textContent:s,ariaLabel:k?'Thu nhỏ':'Phóng to',onclick:()=>zoomAt(cv.width/2,cv.height/2,k?.8:1.25)},$('zoom')));
 function fit(){z=Math.min(cv.width/W,cv.height/H);ox=(cv.width-W*z)/2;oy=(cv.height-H*z)/2}
-const size=()=>{cv.width=cv.clientWidth;cv.height=cv.clientHeight};new ResizeObserver(size).observe(cv);size();gen();fit();ui();draw();
+const size=()=>{cv.width=cv.clientWidth;cv.height=cv.clientHeight};new ResizeObserver(size).observe(cv);const toggleUI=()=>{const off=document.body.classList.toggle('clean');$('hide').textContent=off?'👁 Hiện nút':'🙈 Ẩn nút';$('hide').setAttribute('aria-pressed',off)};
+$('hide').onclick=toggleUI;addEventListener('keydown',e=>{if(e.key.toLowerCase()==='h'&&!e.ctrlKey&&!e.metaKey&&!/INPUT|SELECT/.test(e.target.tagName))toggleUI()});
+FONTS.forEach(f=>loadFont(f[0]));size();gen();fit();ui();draw();
 </script></body></html>
